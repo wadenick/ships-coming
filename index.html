@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101413">
+<title>Ship’s Coming · Newcastle Harbour</title>
+<style>
+:root {
+  color-scheme: dark;
+  --screen: #101413;
+  --ink: #e1e5dc;
+  --dim: #a0aba2;
+  --line: #38413a;
+  --accent: #b0ee95;
+  font: 16px/1.5 "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--screen); color: var(--ink); }
+.wrap { width: min(880px, calc(100% - 40px)); margin-inline: auto; }
+h1, h2, p, ul { margin: 0; }
+button, a { font: inherit; color: inherit; }
+button { background: transparent; border: 0; padding: 0; cursor: pointer; }
+a { text-underline-offset: .25em; }
+:is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.masthead, .section-heading, .dialog-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.masthead { border-bottom: 1px solid var(--line); padding-block: 24px; }
+h1 { font-size: 1.2rem; letter-spacing: -.04em; }
+h1::before { content: "> " / ""; color: var(--accent); }
+.place, .subtle, .hero-note, .watch p, dt { color: var(--dim); }
+.place, .subtle, .watch { font-size: .8rem; }
+main { padding-block: 36px 24px; }
+.eyebrow, .later h2 { text-transform: uppercase; font-size: .75rem; letter-spacing: .09em; font-weight: 600; }
+.eyebrow, .direction, .primary { color: var(--accent); }
+.hero { display: grid; grid-template-columns: 1fr 36%; gap: 22px; align-items: center; padding: 18px 0 24px; border-bottom: 1px solid var(--line); }
+.tracker { margin: 0; }
+.chart { display: block; position: relative; background: #112b34; color: white; }
+.map-area { position: relative; }
+.chart img { display: block; width: 100%; image-rendering: pixelated; }
+.chart span { position: absolute; font-size: .65rem; text-shadow: 0 1px 3px #000; }
+.stockton { left: 3%; top: 14%; }
+.nobbys { left: 31%; top: 65%; }
+.north { right: 4%; top: 5%; }
+.chart .fix {
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  background: #c0ff8c;
+  border: 2px solid #12271c;
+  box-shadow: 0 0 0 1px #c0ff8c, 0 0 0 6px #b0ee9528;
+}
+.fix.has-heading {
+  width: 22px;
+  height: 24px;
+  transform: translate(-50%, -50%) rotate(var(--heading));
+  clip-path: polygon(50% 0, 98% 100%, 50% 79%, 2% 100%);
+  border: 0;
+  background: #061310;
+}
+.fix.has-heading::after {
+  content: "";
+  position: absolute;
+  inset: 4px 3px;
+  background: #c0ff8c;
+  clip-path: inherit;
+}
+.tracker figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-top: 5px; color: var(--dim); font-size: .65rem; }
+@media (max-width: 740px) {
+  .hero { grid-template-columns: 1fr; gap: 10px; }
+  .tracker { width: min(100%, 420px); }
+}
+.readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1ch; font-size: clamp(1.65rem, 4vw, 2.7rem); letter-spacing: -.06em; }
+.readout h2, .readout time { font-size: inherit; line-height: 1.25; }
+.readout time { color: var(--accent); }
+.hero-note { margin-top: 10px; font-size: .85rem; }
+.primary, .close { min-height: 40px; font-size: .85rem; }
+.primary::before, .close::before { content: "[ " / ""; }
+.primary::after, .close::after { content: " ]" / ""; }
+button:hover, a:hover { color: var(--accent); }
+.later { margin-top: 18px; }
+.filters { display: flex; gap: 4px; }
+.filters button { min-height: 40px; padding: 0 8px; color: var(--dim); font-size: .8rem; }
+.filters button[aria-pressed=true] { color: var(--accent); text-decoration: underline; text-underline-offset: 5px; }
+.movements { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+.columns, .row {
+  display: grid;
+  grid-template-columns: 64px 54px 120px 1.2fr 1fr 1.25fr;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.columns { color: var(--dim); font-size: .73rem; text-transform: uppercase; border-top: 1px solid var(--line); }
+.row { width: 100%; text-align: left; font-size: .88rem; }
+.date, .type, .port { color: var(--dim); font-size: .82rem; }
+.direction { font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.direction::before { content: "↘" / ""; margin-right: .4em; }
+.direction.outbound { color: #aac5ff; }
+.direction.outbound::before { content: "↗" / ""; }
+@media (max-width: 780px) {
+  .columns { display: none; }
+  .row { grid-template-columns: 6ch 5ch 1fr; gap: 5px 10px; }
+  .row .direction { justify-self: end; }
+  .name, .type { grid-column: 1 / 3; }
+  .port { grid-column: 3; grid-row: 2 / 4; text-align: right; }
+}
+.row:hover { background: #192019; }
+.watch { margin-top: 28px; }
+.watch h2 { font-size: .9rem; }
+.watch a { display: inline-block; padding-block: 5px; }
+.more { margin-top: 12px; }
+dialog { color: var(--ink); background: var(--screen); width: min(770px, calc(100% - 32px)); border: 1px solid var(--dim); padding: 24px; }
+dialog::backdrop { background: #060907c9; }
+.ship-media { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 12px; }
+.ship-photo { margin: 0; }
+@media (max-width: 680px) {
+  .ship-media { grid-template-columns: 1fr; }
+  dialog { width: min(420px, calc(100% - 24px)); padding: 16px; }
+  dialog .dialog-top { position: sticky; top: -16px; background: var(--screen); z-index: 1; }
+}
+.ship-photo img, .ship-media .chart { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; overflow: hidden; }
+.ship-media .tracker { width: 100%; }
+.ship-media figure { min-width: 0; }
+/* Keep the map and marker in the same coordinate space when cropping horizontally. */
+.ship-media .map-area {
+  width: calc(100% * 160 / 84 * 5 / 8);
+  transform: translateX(var(--pan));
+}
+.ship-media .stockton { left: 5%; }
+.ship-photo figcaption { margin-top: 6px; font-size: .72rem; color: var(--dim); }
+dialog h2 { margin-top: 12px; }
+dl > div { display: flex; justify-content: space-between; gap: 12px; padding-block: 8px; border-bottom: 1px solid var(--line); font-size: .85rem; }
+dd { margin: 0; }
+@media (max-width: 520px) {
+  .wrap { width: calc(100% - 32px); }
+  main { padding-top: 24px; }
+  .filters button { padding-inline: 5px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap masthead">
+    <div class="brand">
+      <div><h1>Ship’s Coming</h1><p class="place">Newcastle Harbour Arrivals and Departures</p></div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="section-heading">
+    <p class="eyebrow">Next expected ship movement</p>
+    <p class="subtle">Sat 12 December · AEDT</p>
+  </div>
+  <section class="hero" aria-labelledby="next-ship">
+    <div class="hero-copy">
+      <span class="direction">Arrival</span>
+      <div class="readout"><time datetime="10:20">10:20</time><h2 id="next-ship">Pacific Wattle</h2></div>
+      <p class="hero-note">Scheduled arrival. The ship may pass Nobby’s breakwall earlier.</p>
+      <button class="primary" type="button" data-ship="0">Ship details</button>
+    </div>
+    <figure class="tracker">
+      <a class="chart">
+        <div class="map-area">
+          <img src="harbour-map.png" width="160" height="84" style="height:auto" alt="Newcastle Harbour entrance">
+          <span class="fix"></span>
+        </div>
+        <span class="stockton">Stockton</span>
+        <span class="nobbys">Nobbys</span>
+        <span class="north">↑ N</span>
+      </a>
+      <figcaption>
+        <span class="position-label"></span>
+        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+      </figcaption>
+    </figure>
+  </section>
+  <section class="later" aria-labelledby="later-title">
+    <div class="section-heading">
+      <h2 id="later-title">Next up</h2>
+      <div class="filters" role="group" aria-label="Filter upcoming movements">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="in" aria-pressed="false">Arrivals</button>
+        <button type="button" data-filter="out" aria-pressed="false">Departures</button>
+      </div>
+    </div>
+    <div class="columns" aria-hidden="true">
+      <span>Date</span><span>Time</span><span>Arr / Dep</span>
+      <span>Vessel</span><span>Vessel type</span><span>Origin / Destination</span>
+    </div>
+    <ul class="movements" aria-label="Vessel movements"></ul>
+    <p class="more subtle">More movements at the <a href="https://pon.com.au/shipping/shipping-schedule/">official port schedule</a>.</p>
+  </section>
+  <aside class="watch">
+    <h2>Watching from Nobbys?</h2>
+    <p>Port schedules give arrival and departure times. Passing times at the breakwall can differ.</p>
+    <a href="https://www.google.com/maps/search/?api=1&amp;query=-32.918641%2C151.797238">Nobbys Breakwall map</a>
+  </aside>
+</main>
+<dialog aria-labelledby="ship-name">
+  <div class="dialog-top">
+    <span class="direction" id="ship-direction"></span>
+    <form method="dialog"><button class="close" autofocus>Close</button></form>
+  </div>
+  <h2 id="ship-name"></h2>
+  <div class="ship-media">
+    <figure class="ship-photo">
+      <img id="ship-photo" alt="">
+      <figcaption>Illustrative photo · <a id="photo-credit"></a> <a id="photo-license" href="https://creativecommons.org/licenses/by/3.0/" hidden>CC BY 3.0</a></figcaption>
+    </figure>
+  </div>
+  <dl>
+    <div><dt id="ship-time-label"></dt><dd id="ship-time"></dd></div>
+    <div><dt id="port-label"></dt><dd id="ship-port"></dd></div>
+    <div><dt>Vessel type</dt><dd id="ship-type"></dd></div>
+    <div><dt>Length</dt><dd id="ship-length"></dd></div>
+  </dl>
+  <p class="subtle">Sample vessel details and schedule.</p>
+</dialog>
+<script>
+const images = {
+  nicole: { photo: 'photos/nicole.jpg', alt: 'Bulk carrier Nicole entering Newcastle Harbour', credit: 'AussieLegend',
+    source: 'https://commons.wikimedia.org/wiki/File:Newcastle_-_Bulk_carrier_passing_Nobbys.jpg' },
+  hunter: { photo: 'photos/port-hunter.jpg', alt: 'Bulk carrier entering Port Hunter at Newcastle', credit: 'Nick Pitsas, CSIRO',
+    source: 'https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_8217_A_bulk_carrier_entering_Port_Hunter_Newcastle_New_South_Wales.jpg', ccBy: true },
+  cargo: { photo: 'photos/general-cargo.jpg', alt: 'General cargo vessel at sea', credit: 'Clipper',
+    source: 'https://commons.wikimedia.org/wiki/File:General_Cargo.JPG' },
+  tanker: { photo: 'photos/united-kalavrvta.jpg', alt: 'Oil tanker United Kalavrvta at sea', credit: 'US Coast Guard',
+    source: 'https://commons.wikimedia.org/wiki/File:United_Kalavrvta_oil_tanker.jpg' }
+};
+
+const ships = [
+  { name: 'Pacific Wattle', date: '12 Dec', time: '10:20', direction: 'in', port: 'Busan', type: 'Bulk carrier', length: '229 m', image: images.nicole,
+    samplePosition: { lat: -32.9182, lon: 151.8145, heading: 284 } },
+  { name: 'Hunter Star', date: '12 Dec', time: '11:45', direction: 'out', port: 'Kashima', type: 'Bulk carrier', length: '292 m', image: images.hunter,
+    samplePosition: { lat: -32.9207, lon: 151.7855, heading: 72 } },
+  { name: 'Coral Bay', date: '12 Dec', time: '13:10', direction: 'in', port: 'Auckland', type: 'General cargo', length: '180 m', image: images.cargo,
+    samplePosition: { lat: -32.9137, lon: 151.8172, heading: 257 } },
+  { name: 'Southern Tern', date: '12 Dec', time: '15:30', direction: 'out', port: 'Singapore', type: 'Tanker', length: '183 m', image: images.tanker,
+    samplePosition: { lat: -32.9214, lon: 151.7821, heading: 83 } },
+  { name: 'Tasman Crest', date: '12 Dec', time: '17:05', direction: 'in', port: 'Gladstone', type: 'Bulk carrier', length: '225 m', image: images.nicole,
+    samplePosition: { lat: -32.9226, lon: 151.8193, heading: 306 } },
+  { name: 'Iron Banksia', date: '12 Dec', time: '20:40', direction: 'out', port: 'Pohang', type: 'Bulk carrier', length: '289 m', image: images.hunter,
+    samplePosition: { lat: -32.9202, lon: 151.7891, heading: 65 } },
+  { name: 'Bass Voyager', date: '13 Dec', time: '00:25', direction: 'in', port: 'Geelong', type: 'Tanker', length: '176 m', image: images.tanker,
+    samplePosition: { lat: -32.9113, lon: 151.8108, heading: 248 } },
+  { name: 'Port Kestrel', date: '13 Dec', time: '03:15', direction: 'in', port: 'Brisbane', type: 'General cargo', length: '156 m', image: images.cargo,
+    samplePosition: { lat: -32.9166, lon: 151.8221, heading: 267 } },
+  { name: 'Ocean Kurrajong', date: '13 Dec', time: '05:50', direction: 'out', port: 'Yokohama', type: 'Bulk carrier', length: '230 m', image: images.nicole,
+    samplePosition: { lat: -32.9218, lon: 151.7798, heading: 90 } },
+  { name: 'Hunter Dawn', date: '13 Dec', time: '07:20', direction: 'in', port: 'Qingdao', type: 'Bulk carrier', length: '291 m', image: images.hunter,
+    samplePosition: { lat: -32.9247, lon: 151.8132, heading: 293 } },
+  { name: 'Pacific Robin', date: '13 Dec', time: '09:45', direction: 'in', port: 'Melbourne', type: 'General cargo', length: '163 m', image: images.cargo,
+    samplePosition: { lat: -32.9128, lon: 151.8203, heading: 264 } }
+];
+
+// The local coastline raster uses a linear longitude/latitude grid.
+const bounds = { west: 151.777, east: 151.827, north: -32.906, south: -32.928 };
+function plotShip(tracker, ship) {
+  const { lat, lon, heading } = ship.samplePosition;
+  const fix = tracker.querySelector('.fix');
+  const x = (lon - bounds.west) / (bounds.east - bounds.west);
+  fix.style.left = 100 * x + '%';
+  // The detail frame shows 84% of the raster. Keep the vessel inside its edges.
+  tracker.style.setProperty('--pan', -16 * x + '%');
+  const hasHeading = Number.isInteger(heading) && heading >= 0 && heading < 360;
+  fix.classList.toggle('has-heading', hasHeading);
+  fix.style.setProperty('--heading', hasHeading ? heading + 'deg' : '0deg');
+  fix.style.top = 100 * (bounds.north - lat) / (bounds.north - bounds.south) + '%';
+  const chart = tracker.querySelector('.chart');
+  chart.href = 'https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lon + '#map=14/' + lat + '/' + lon;
+  const bearing = hasHeading ? 'HDG ' + String(heading).padStart(3, '0') + '°' : 'HDG unavailable';
+  const positionLabel = 'Sample · ' + bearing + ' · ' + lat + ', ' + lon;
+  tracker.querySelector('.position-label').textContent = positionLabel;
+  chart.setAttribute('aria-label', ship.name + ' · ' + positionLabel + ' on OpenStreetMap');
+}
+
+const heroMap = document.querySelector('.hero .tracker');
+const detailMap = heroMap.cloneNode(true);
+document.querySelector('.ship-media').append(detailMap);
+plotShip(heroMap, ships[0]);
+
+const list = document.querySelector('.movements');
+ships.forEach((ship, index) => {
+  if (index === 0) return;
+  const outbound = ship.direction === 'out';
+  const item = document.createElement('li');
+  item.dataset.direction = ship.direction;
+  item.innerHTML = `
+    <button class="row" type="button" data-ship="${index}">
+      <span class="date">${ship.date}</span>
+      <time>${ship.time}</time>
+      <span class="direction ${outbound ? 'outbound' : ''}">${outbound ? 'Departure' : 'Arrival'}</span>
+      <span class="name">${ship.name}</span>
+      <span class="type">${ship.type}</span>
+      <span class="port">${outbound ? 'To' : 'From'} ${ship.port}</span>
+    </button>`;
+  list.append(item);
+});
+
+const dialog = document.querySelector('dialog');
+const direction = document.querySelector('#ship-direction');
+for (const button of document.querySelectorAll('[data-ship]')) {
+  button.addEventListener('click', () => {
+    const ship = ships[Number(button.dataset.ship)];
+    const outbound = ship.direction === 'out';
+    direction.textContent = outbound ? 'Departure' : 'Arrival';
+    direction.classList.toggle('outbound', outbound);
+    document.querySelector('#ship-name').textContent = ship.name;
+    document.querySelector('#ship-time-label').textContent = outbound ? 'Scheduled departure' : 'Scheduled arrival';
+    document.querySelector('#ship-time').textContent = ship.date + ' · ' + ship.time;
+    document.querySelector('#port-label').textContent = outbound ? 'Destination' : 'Origin';
+    document.querySelector('#ship-port').textContent = ship.port;
+    document.querySelector('#ship-type').textContent = ship.type;
+    document.querySelector('#ship-length').textContent = ship.length;
+    const photo = document.querySelector('#ship-photo');
+    photo.alt = ship.image.alt;
+    photo.src = ship.image.photo;
+    const credit = document.querySelector('#photo-credit');
+    credit.href = ship.image.source;
+    credit.textContent = ship.image.credit;
+    document.querySelector('#photo-license').hidden = !ship.image.ccBy;
+    plotShip(detailMap, ship);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  });
+}
+const filters = document.querySelectorAll('[data-filter]');
+const movements = document.querySelectorAll('.movements li');
+for (const button of filters) {
+  button.addEventListener('click', () => {
+    const filter = button.dataset.filter;
+    for (const option of filters) option.setAttribute('aria-pressed', String(option === button));
+    for (const movement of movements) movement.hidden = filter !== 'all' && movement.dataset.direction !== filter;
+  });
+}
+</script>
+</body>
+</html>
