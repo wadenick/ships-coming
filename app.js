@@ -1,0 +1,121 @@
+const select = selector => document.querySelector(selector);
+const zone = 'Australia/Sydney';
+const day = new Intl.DateTimeFormat('en-AU', { timeZone: zone, day: 'numeric', month: 'short' });
+const clock = new Intl.DateTimeFormat('en-AU', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const stamp = time => day.format(time) + ' · ' + clock.format(time);
+const filters = document.querySelectorAll('[data-filter]');
+const list = select('.movements');
+let filter = 'all';
+let schedule;
+let upcoming = [];
+
+function setDirection(element, ship) {
+  const departure = ship.direction === 'out';
+  element.textContent = departure ? 'Departure' : 'Arrival';
+  element.classList.toggle('outbound', departure);
+}
+
+function details(ship) {
+  setDirection(select('#ship-direction'), ship);
+  select('#ship-name').textContent = ship.name;
+  select('#ship-time-label').textContent = ship.direction === 'in' ? 'Scheduled arrival' : 'Scheduled departure';
+  select('#ship-time').textContent = stamp(ship.time);
+  select('#ship-type').textContent = ship.type || '—';
+  select('#origin').textContent = ship.origin || '—';
+  select('#destination').textContent = ship.destination || '—';
+  select('dialog').showModal();
+}
+
+function row(ship) {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  button.className = 'row';
+  button.innerHTML = '<span class="date"></span><time></time><span class="direction"></span>' +
+    '<span class="name"></span><span class="type"></span><span class="port"></span>';
+  button.querySelector('.date').textContent = day.format(ship.time);
+  button.querySelector('time').textContent = clock.format(ship.time);
+  setDirection(button.querySelector('.direction'), ship);
+  button.querySelector('.name').textContent = ship.name;
+  button.querySelector('.type').textContent = ship.type || '—';
+  const inbound = ship.direction === 'in';
+  const port = inbound ? ship.origin : ship.destination;
+  button.querySelector('.port').textContent = port ? (inbound ? 'From ' : 'To ') + port : '—';
+  button.onclick = () => details(ship);
+  item.append(button);
+  return item;
+}
+
+function renderRows() {
+  const matches = upcoming.slice(1).filter(ship => filter === 'all' || ship.direction === filter);
+  list.replaceChildren(...matches.slice(0, 10).map(row));
+  select('#empty').hidden = matches.length > 0;
+}
+
+for (const button of filters) {
+  button.onclick = () => {
+    filter = button.dataset.filter;
+    for (const option of filters) option.setAttribute('aria-pressed', String(option === button));
+    renderRows();
+  };
+}
+
+function render() {
+  const now = Date.now();
+  const future = schedule?.movements.filter(ship => ship.time >= now - 59999) || [];
+  const next = future[0];
+  select('.hero-copy').hidden = !next;
+  select('#fallback').hidden = Boolean(next);
+  select('.eyebrow').textContent = next ? 'Next expected ship movement' : 'Newcastle Harbour';
+  select('.more').hidden = !next;
+  if (!next) {
+    upcoming = [];
+    select('main > .section-heading .subtle').textContent = 'Newcastle local time';
+  }
+  select('.later').hidden = future.length < 2;
+  const status = select('#status');
+  if (!schedule) {
+    status.textContent = '';
+    return;
+  }
+  const stale = now - schedule.updatedAt > 60 * 60 * 1000;
+  status.textContent = (stale ? 'Schedule may be outdated. ' : '') + 'Updated ' + stamp(schedule.updatedAt) + ' · Port Authority of NSW';
+  if (!next) {
+    status.textContent = 'No upcoming movements in this update. ' + status.textContent;
+    return;
+  }
+  if (next === upcoming[0]) return;
+  upcoming = future;
+  select('main > .section-heading .subtle').textContent = day.format(next.time) + ' · Newcastle local time';
+  setDirection(select('.hero .direction'), next);
+  select('.hero time').textContent = clock.format(next.time);
+  select('#next-ship').textContent = next.name;
+  select('.hero-note').textContent = next.direction === 'in'
+    ? 'Scheduled arrival. The ship may pass Nobby’s breakwall earlier.'
+    : 'Scheduled departure. The ship may pass Nobby’s breakwall later.';
+  select('#details').onclick = () => details(next);
+  renderRows();
+}
+
+async function refresh() {
+  try {
+    const response = await fetch('./movements.json', { cache: 'no-cache' });
+    if (!response.ok) throw new Error('Schedule unavailable');
+    const data = await response.json();
+    if (data.updatedAt) {
+      const updatedAt = Date.parse(data.updatedAt);
+      const movements = data.movements.map(ship => ({ ...ship, time: Date.parse(ship.time) }));
+      if (!Number.isFinite(updatedAt) || movements.some(ship => !Number.isFinite(ship.time))) {
+        throw new Error('Invalid schedule dates');
+      }
+      schedule = { updatedAt, movements };
+    } else {
+      schedule = null;
+    }
+  } catch (error) {
+    console.warn(error);
+  }
+  render();
+}
+refresh();
+setInterval(render, 30000);
+setInterval(refresh, 300000);
