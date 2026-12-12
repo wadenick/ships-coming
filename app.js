@@ -89,7 +89,7 @@ function render() {
   setDirection(select('.hero .direction'), next);
   select('.hero time').textContent = clock.format(next.time);
   select('#next-ship').textContent = next.name;
-  select('.hero-note').textContent = next.direction === 'in'
+  select('.hero-copy .hero-note').textContent = next.direction === 'in'
     ? 'Scheduled arrival. The ship may pass Nobby’s breakwall earlier.'
     : 'Scheduled departure. The ship may pass Nobby’s breakwall later.';
   select('#details').onclick = () => details(next);
