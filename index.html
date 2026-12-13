@@ -121,7 +121,11 @@ dd { margin: 0; }
 <header>
   <div class="wrap masthead">
     <div class="brand">
-      <div><h1>Ship’s Coming</h1><p class="place">Newcastle Harbour (AUNTL) Arrivals and Departures</p></div>
+      <div>
+        <h1>Ship’s Coming</h1>
+        <p class="place">Newcastle Harbour (AUNTL) Arrivals and Departures</p>
+        <p class="place">Plan viewing times, and add your own photograph of any ship that doesn't yet have one.</p>
+      </div>
     </div>
   </div>
 </header>
@@ -186,7 +190,7 @@ dd { margin: 0; }
     <span class="direction" id="ship-direction"></span>
     <form method="dialog"><button class="close" autofocus>Close</button></form>
   </div>
-  <h2 id="ship-name"></h2>
+  <h2 id="ship-name" aria-live="polite"></h2>
   <div class="ship-media">
     <figure id="portrait">
       <div id="ship-image"></div>
@@ -207,6 +211,6 @@ dd { margin: 0; }
   </dl>
 </dialog>
 <script src="ship-art.js"></script>
-<script src="app.js?v=freshness-30"></script>
+<script src="app.js?v=card-arrows"></script>
 </body>
 </html>

@@ -101,7 +101,13 @@ async function showPortrait(ship) {
   canvas.replaceWith(photo);
 }
 
+const dialog = select('dialog');
+let visibleShips = [];
+let selectedShip;
+
 function details(ship) {
+  selectedShip = ship;
+  hidePhotoTip();
   showPortrait(ship);
   setDirection(select('#ship-direction'), ship);
   select('#ship-name').textContent = ship.name;
@@ -110,8 +116,41 @@ function details(ship) {
   select('#ship-type').textContent = ship.type || '—';
   select('#origin').textContent = ship.origin || '—';
   select('#destination').textContent = ship.destination || '—';
-  select('dialog').showModal();
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
 }
+
+function movementIndex(ship) {
+  return visibleShips.findIndex(item => item.name === ship.name &&
+    item.time === ship.time && item.direction === ship.direction);
+}
+
+function arrowStep(event) {
+  if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return 0;
+  return event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+}
+
+list.addEventListener('keydown', event => {
+  const step = arrowStep(event);
+  const button = event.target.closest('.row');
+  if (!step || !button) return;
+  event.preventDefault();
+  const rows = [...list.querySelectorAll('.row')];
+  rows[rows.indexOf(button) + step]?.focus();
+});
+
+dialog.addEventListener('keydown', event => {
+  const step = arrowStep(event);
+  if (!step) return;
+  event.preventDefault();
+  const next = visibleShips[movementIndex(selectedShip) + step];
+  if (next) details(next);
+});
+
+dialog.addEventListener('close', () => {
+  const index = movementIndex(selectedShip);
+  if (index >= 0) list.querySelectorAll('.row')[index]?.focus();
+});
 
 function row(ship) {
   const item = document.createElement('li');
@@ -134,7 +173,8 @@ function row(ship) {
 
 function renderRows() {
   const matches = upcoming.slice(1).filter(ship => filter === 'all' || ship.direction === filter);
-  list.replaceChildren(...matches.slice(0, 10).map(row));
+  visibleShips = matches.slice(0, 10);
+  list.replaceChildren(...visibleShips.map(row));
   select('#empty').hidden = matches.length > 0;
 }
 
@@ -156,6 +196,7 @@ function render() {
   select('.more').hidden = !next;
   if (!next) {
     upcoming = [];
+    visibleShips = [];
     select('main > .section-heading .subtle').textContent = 'Newcastle local time';
   }
   select('.later').hidden = future.length < 2;
