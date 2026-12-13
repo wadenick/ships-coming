@@ -69,7 +69,7 @@ GitHub Pages excludes the preview server. The browser reads the published schedu
 and requests an anonymous [Open Waters snapshot](https://openwaters.io/api/ais/)
 once per minute while visible. No raw AIS files or tokens are stored.
 
-- On all maps, plot reports within 5 km of Nobbys. Use a unique reviewed
+- On all maps, plot reports within 20 nautical miles (37.04 km) of Nobbys. Use a unique reviewed
   name/type record to obtain the IMO when the schedule omits it. Do not fall
   back from a conflicting IMO. Public maps require a matching IMO from the
   schedule, reviewed photo library or vessels/identities.json. Only the local
@@ -85,7 +85,7 @@ once per minute while visible. No raw AIS files or tokens are stored.
   clear them at 30 minutes. The schedule works independently of AIS.
 - The pixel map uses water polygons in local metres east and south of
   Nobbys (-32.918641, 151.797238). The water layer in `water.json`
-  comes from [OpenFreeMap](https://openfreemap.org/) zoom 12, build
+  comes from [OpenFreeMap](https://openfreemap.org/) zooms 12 (harbour) and 9 (offshore), build
   20261122_124456_pt, [OpenMapTiles](https://openmaptiles.org/) and
   [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
   under ODbL. This is an approximate viewing aid.

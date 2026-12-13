@@ -2,7 +2,16 @@
 (() => {
   const trial = location.origin === 'http://127.0.0.1:8799';
   const centre = [151.797238, -32.918641];
-  const endpoint = 'https://ais.openwaters.io/v1/vessels?bbox=-32.964,151.743,-32.873,151.851&max_age=30m';
+  const radiusMetres = 20 * 1852;
+  // The box encloses the circle; its corners are filtered by great-circle distance.
+  const noMatch = 'No matching AIS report within 20 nmi in the last 30 minutes';
+  function distanceFromNobbys([lon,lat]) {
+    const rad = Math.PI / 180;
+    const a = Math.sin((lat-centre[1])*rad/2)**2 +
+      Math.cos(lat*rad)*Math.cos(centre[1]*rad)*Math.sin((lon-centre[0])*rad/2)**2;
+    return 12742000*Math.asin(Math.sqrt(a));
+  }
+  const endpoint = 'https://ais.openwaters.io/v1/vessels?bbox=-33.253,151.398,-32.584,152.197&max_age=30m';
   const sources = {
     aishub: ['AISHub contributors', 'https://www.aishub.net/'],
 
@@ -35,7 +44,7 @@
         default: return false;
       }
     });
-    if (candidates.length !== 1) return {reason: candidates.length ? 'Ambiguous AIS match' : 'No local AIS match'};
+    if (candidates.length !== 1) return {reason: candidates.length ? 'Ambiguous AIS match' : noMatch};
     return {report:candidates[0], method:imo ? 'IMO '+imo : 'Provisional · name + type'};
   }
 
@@ -49,7 +58,7 @@
     const project = ([a,b]) => [Math.round(80+(a-x/2)/scale),Math.round(42+(b-y/2)/scale)];
     ctx.fillStyle = '#486958'; ctx.fillRect(0,0,160,84);
     ctx.fillStyle = '#112c35';
-    for (const poly of water) {
+    for (const poly of (scale <= 80 ? water.harbour : water.offshore)) {
       ctx.beginPath();
       for (const ring of poly) {
         ring.forEach((pt,i) => i ? ctx.lineTo(...project(pt)) : ctx.moveTo(...project(pt)));
@@ -87,7 +96,8 @@
       tag.style.top='auto';
       tag.style.bottom='8px';
     }
-    badge('ais-scale','1 km').style.width=1000/scale/160*100+'%';
+    const scaleNm = scale > 350 ? 5 : scale > 90 ? 2 : 0.5;
+    badge('ais-scale',scaleNm+' nmi').style.width=scaleNm*1852/scale/160*100+'%';
     for(const [name,pt] of [['Nobbys',[-280,240]],['Stockton',[-1220,-900]],['Kooragang',[-2900,-3350]]]) {
       const [u,v]=project(pt);
       if (u>18 && u<142 && v>12 && v<74 && (!position || Math.abs(u-fix[0])>26 || Math.abs(v-fix[1])>10))
@@ -112,7 +122,7 @@
     let message = status || reason || 'Harbour entrance';
     if (p) {
       if (!(age>=-30 && age<1800)) message='No recent AIS report';
-      else if (Math.hypot(...position)>5000) message='Outside 5 km range';
+      else if (distanceFromNobbys(report.geometry.coordinates)>radiusMetres) message=noMatch;
       else message='';
     }
     const line = document.createElement('div');
@@ -132,7 +142,7 @@
       draw(chart,position,p.heading,colour,ship.name+' · '+line.innerText);
       const info = document.createElement('div');
       info.className='ais-match';
-      info.textContent=method+' · '+clock.format(Date.parse(p.seen))+' local';
+      info.textContent=method+' · '+clock.format(Date.parse(p.seen))+' local · '+(distanceFromNobbys(report.geometry.coordinates)/1852).toFixed(1)+' nmi from Nobbys';
       caption.append(info);
     }
     const credit = document.createElement('div');
