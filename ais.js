@@ -32,7 +32,7 @@
       normal(record.name) === normal(ship.name) && normal(record.type) === normal(ship.type));
     if (!ship.imo && records.length > 1) return {reason:'Ambiguous vessel identity'};
     const imo = ship.imo || records[0]?.[0];
-    if (!imo && !trial) return {reason:'No verified AIS identity'};
+    if (!imo && !trial) return {reason:'Vessel identity awaiting verification'};
     const candidates = reports.filter(({properties:p}) => {
       if (imo) return String(imo) === String(p.imo);
       if (!normal(ship.name) || normal(ship.name) !== normal(p.name)) return false;
@@ -227,11 +227,11 @@
   document.addEventListener('visibilitychange',update);
   setInterval(update,15000);
   Promise.all([
-    fetch('water.json').then(r=>r.json()), library,
+    fetch('water.json').then(r=>r.json()),
     fetch('vessels/identities.json').then(r=>r.json()).catch(()=>({}))
-  ]).then(([data,records,identities])=>{
+  ]).then(([data,identities])=>{
     water=data;
-    reviewed=Object.entries({...identities,...records});
+    reviewed=Object.entries(identities);
     update();
     poll();
   }).catch(err=>console.warn('Using the static harbour map',err));

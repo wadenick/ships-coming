@@ -45,6 +45,9 @@ jobs:
           python3 scripts/update.py > site/movements.json
           curl -fsSL --max-time 12 --retry 1 https://wadenick.github.io/ships-coming/movements.json -o previous.json || echo "Skipping unavailable previous schedule"
           python3 scripts/previous.py site/movements.json previous.json
+      - name: Resolve vessel identities and list outstanding reviews
+        if: vars.PORT_SCHEDULE_AUTHORIZED == 'true'
+        run: python3 scripts/identity_review.py site/movements.json vessels/identities.json site/identity-review.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

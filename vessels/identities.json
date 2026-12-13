@@ -1,12 +1,77 @@
 {
+  "1031812": {
+    "name": "Brave Pioneer",
+    "source": "https://www.classnk.or.jp/register/regships/one_dsp.aspx?imo=1031812",
+    "type": "Bulk Carrier"
+  },
+  "1033535": {
+    "name": "Canvasback",
+    "source": "https://www.classnk.or.jp/register/regships/one_dsp.aspx?imo=1033535",
+    "type": "Bulk Carrier"
+  },
+  "1116569": {
+    "name": "Centurion Spartacus",
+    "source": "https://www.uscg.mil/Portals/0/NPFC/COFR/COFR%20Vsl%20Status%20Report.pdf?ver=2ezXA5XUN3XcdD7F_QhlUA%3D%3D#page=48",
+    "type": "Bulk Carrier"
+  },
+  "9104005": {
+    "name": "Grand Princess",
+    "source": "https://commons.wikimedia.org/wiki/File:Grand_Princess_(ship,_1998)_IMO_9104005,_in_Split,_2011-10-13.jpg",
+    "type": "Passenger/Cruise"
+  },
+  "9492737": {
+    "name": "Jia Ning",
+    "source": "https://ssmis.ccs.org.cn/ssmis_equ.jsp?imono=9492737",
+    "type": "Bulk Carrier"
+  },
+  "9519183": {
+    "name": "Corona Optimum",
+    "source": "https://www.classnk.or.jp/register/regships/one_dsp.aspx?imo=9519183",
+    "type": "Bulk Carrier"
+  },
+  "9553050": {
+    "name": "Kenta",
+    "source": "https://www.classnk.or.jp/register/regships/one_dsp.aspx?imo=9553050",
+    "type": "Bulk Carrier"
+  },
+  "9608312": {
+    "name": "Da Kang",
+    "source": "https://www.uscg.mil/Portals/0/NPFC/COFR/COFR%20Vsl%20Status%20Report.pdf?ver=Dpn2FMHC14fkhrEMBS-htA%3D%3D#page=71",
+    "type": "General Cargo Ship"
+  },
   "9615200": {
     "name": "Kai Yang Star",
-    "type": "Bulk Carrier",
-    "source": "https://www.classnk.or.jp/register/regships/one_dsp.aspx?imo=9615200"
+    "source": "https://www.classnk.or.jp/register/regships/one_dsp.aspx?imo=9615200",
+    "type": "Bulk Carrier"
+  },
+  "9620645": {
+    "name": "Vittoria",
+    "source": "https://www.classnk.or.jp/register/regships/one_dsp.aspx?imo=9620645",
+    "type": "Bulk Carrier"
+  },
+  "9678472": {
+    "name": "Golden Sue",
+    "source": "https://commons.wikimedia.org/wiki/File:Q_Sue_(ship,_2013)_IMO_9678472_IJmuiden,_Port_of_Amsterdam_pic1.JPG",
+    "type": "Bulk Carrier"
+  },
+  "9774290": {
+    "name": "Unity Grit",
+    "source": "https://www.marinetraffic.com/en/ais/details/ships/shipid%3A4231315/mmsi%3A311002040/vessel%3AUNITY%20GRIT",
+    "type": "Bulk Carrier"
   },
   "9820685": {
     "name": "Pacific Opal",
-    "type": "Bulk Carrier",
-    "source": "https://www.uscg.mil/Portals/0/NPFC/COFR/COFR%20Vsl%20Status%20Report.pdf?ver=Bn7gg9JFA2NeoBgJm9fAtA%3D%3D#page=223"
+    "source": "https://www.uscg.mil/Portals/0/NPFC/COFR/COFR%20Vsl%20Status%20Report.pdf?ver=Bn7gg9JFA2NeoBgJm9fAtA%3D%3D#page=223",
+    "type": "Bulk Carrier"
+  },
+  "9873175": {
+    "name": "Medi Domus Daini",
+    "source": "https://www.uscg.mil/Portals/0/NPFC/COFR/COFR%20Vsl%20Status%20Report.pdf?ver=EGTveKYtKNOksitBErRrVg%3D%3D#page=183",
+    "type": "Bulk Carrier"
+  },
+  "9893802": {
+    "name": "Kiating",
+    "source": "https://www.dco.uscg.mil/Portals/9/DCO%20Documents/5p/CG-5PC/CG-CVC/CVC2/psc/safety/qualship/List_of_Qualified_Vessels22026.pdf#page=67",
+    "type": "Bulk Carrier"
   }
 }

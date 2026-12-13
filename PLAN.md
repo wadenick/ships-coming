@@ -72,7 +72,10 @@ once per minute while visible. No raw AIS files or tokens are stored.
 - On all maps, plot reports within 20 nautical miles (37.04 km) of Nobbys. Use a unique reviewed
   name/type record to obtain the IMO when the schedule omits it. Do not fall
   back from a conflicting IMO. Public maps require a matching IMO from the
-  schedule, reviewed photo library or vessels/identities.json. Only the local
+  schedule or vessels/identities.json. Each schedule refresh embeds reviewed
+  IMO numbers and lists unresolved name/type pairs in identity-review.json
+  and the workflow summary. Review that queue against ship registers and add
+  the IMO, scheduled name, type and source to the identity registry. Only the local
   trial allows provisional name and class matches and AISstream reports.
   Public maps display credited AISHub and volunteer reports directly from
   Open Waters. Suppress ambiguous matches.
