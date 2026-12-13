@@ -69,7 +69,21 @@
       ctx.fill('evenodd');
     }
     const pixels = ctx.getImageData(0,0,160,84).data;
-    const sea = i => pixels[i*4] === 17;
+    const seaPixels = new Uint8Array(160*84);
+    for (let k=0; k<seaPixels.length; k++) seaPixels[k] = pixels[k*4] === 17 ? 1 : 0;
+    // Adjacent OSM water polygons can leave a one-pixel raster seam. Treat
+    // those isolated gaps as water so a polygon boundary is not rendered as
+    // a false straight shoreline across the harbour entrance.
+    for (let j=0; j<84; j++) for (let i=0; i<160; i++) {
+      const k=j*160+i;
+      if (seaPixels[k]) continue;
+      const horizontal = i && i<159 && seaPixels[k-1] && seaPixels[k+1];
+      const vertical = j && j<83 && seaPixels[k-160] && seaPixels[k+160];
+      const diagonal = i && i<159 && j && j<83 &&
+        ((seaPixels[k-161] && seaPixels[k+161]) || (seaPixels[k-159] && seaPixels[k+159]));
+      if (horizontal || vertical || diagonal) seaPixels[k] = 1;
+    }
+    const sea = i => seaPixels[i] === 1;
     for(let j=0;j<84;j++) for(let i=0;i<160;i++) {
       const k=j*160+i;
       const edge = (i && sea(k-1)) || (i<159 && sea(k+1)) || (j && sea(k-160)) || (j<83 && sea(k+160));
