@@ -73,7 +73,7 @@ button:hover, a:hover { color: var(--accent); }
 .date, .type, .port { color: var(--dim); font-size: .82rem; }
 .direction { font-size: .8rem; font-weight: 600; white-space: nowrap; }
 .direction::before { content: "↘" / ""; margin-right: .4em; }
-.direction.outbound { color: #aac5ff; }
+.direction.outbound, .hero-copy:has(.direction.outbound) { --accent: #aac5ff; }
 .direction.outbound::before { content: "↗" / ""; }
 @media (max-width: 780px) {
   .columns { display: none; }
@@ -89,12 +89,17 @@ button:hover, a:hover { color: var(--accent); }
 .more { margin-top: 6px; font-size: .85rem; }
 .readout h2 { overflow-wrap: anywhere; }
 .row span, dd { overflow-wrap: anywhere; }
-dialog { color: var(--ink); background: var(--screen); width: min(440px, calc(100% - 32px)); border: 1px solid var(--dim); padding: 24px; }
+dialog { color: var(--ink); background: var(--screen); width: min(840px, calc(100% - 32px)); border: 1px solid var(--dim); padding: 24px; }
 dialog::backdrop { background: #060907c9; }
-#portrait { margin: 12px 0 0; }
-#portrait img, #portrait canvas { display: block; width: 100%; height: auto; }
+.ship-media { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+.ship-media figure { margin: 0; width: 100%; }
+#portrait img, #portrait canvas { display: block; width: 100%; height: auto; aspect-ratio: 160 / 84; object-fit: cover; }
 #portrait canvas { image-rendering: pixelated; }
-#portrait figcaption { font-size: .72rem; color: var(--dim); margin-top: 6px; }
+.ship-media figcaption { font-size: .72rem; color: var(--dim); margin-top: 6px; }
+@media (max-width: 680px) {
+  dialog { width: min(450px, calc(100% - 24px)); padding: 16px; }
+  .ship-media { grid-template-columns: 1fr; }
+}
 dialog h2 { margin-top: 12px; }
 dl > div { display: flex; justify-content: space-between; gap: 12px; padding-block: 8px; border-bottom: 1px solid var(--line); font-size: .85rem; }
 dd { margin: 0; }
@@ -165,7 +170,7 @@ dd { margin: 0; }
   <p hidden class="more">More movements at the <a href="https://www.portauthoritynsw.com.au/port-operations/newcastle-harbour/newcastle-harbour-daily-vessel-movements">official port schedule</a>.</p>
   <aside class="watch">
     <h2>Watching from Nobbys?</h2>
-    <p>Port schedules give arrival and departure times. Passing times at <a href="https://www.google.com/maps/search/?api=1&amp;query=-32.918641%2C151.797238">the breakwall</a> can differ.</p>
+    <p>Port schedules give planned arrival and departure times. Passing times at <a href="https://www.google.com/maps/search/?api=1&amp;query=-32.918641%2C151.797238">the breakwall</a> can differ.</p>
   </aside>
 </main>
 <dialog aria-labelledby="ship-name">
@@ -174,7 +179,9 @@ dd { margin: 0; }
     <form method="dialog"><button class="close" autofocus>Close</button></form>
   </div>
   <h2 id="ship-name"></h2>
-  <figure id="portrait"></figure>
+  <div class="ship-media">
+    <figure id="portrait"></figure>
+  </div>
   <dl>
     <div><dt id="ship-time-label"></dt><dd id="ship-time"></dd></div>
     <div><dt>From</dt><dd id="origin"></dd></div>

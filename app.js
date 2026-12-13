@@ -5,6 +5,7 @@ const clock = new Intl.DateTimeFormat('en-AU', { timeZone: zone, hour: '2-digit'
 const stamp = time => day.format(time) + ' · ' + clock.format(time);
 const filters = document.querySelectorAll('[data-filter]');
 const list = select('.movements');
+select('.ship-media').append(select('.hero .tracker').cloneNode(true));
 let filter = 'all';
 let schedule;
 let upcoming = [];
