@@ -7,24 +7,6 @@ const stamp = time => day.format(time) + ' · ' + clock.format(time);
 const filters = document.querySelectorAll('[data-filter]');
 const list = select('.movements');
 select('.ship-media').append(select('.hero .tracker').cloneNode(true));
-document.querySelectorAll('.chart').forEach((chart, index) => {
-  const tip = chart.querySelector('.map-tip');
-  tip.id = 'map-tip-' + index;
-  chart.setAttribute('aria-describedby', tip.id);
-  const show = () => { tip.hidden = false; };
-  const hide = () => { tip.hidden = true; };
-  chart.addEventListener('mouseenter', show);
-  chart.addEventListener('focus', show);
-  chart.addEventListener('mouseleave', hide);
-  chart.addEventListener('blur', hide);
-  chart.closest('dialog')?.addEventListener('close', hide);
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !tip.hidden) {
-      event.preventDefault();
-      hide();
-    }
-  });
-});
 let filter = 'all';
 let schedule;
 let upcoming = [];

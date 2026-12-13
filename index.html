@@ -106,7 +106,6 @@ dialog::backdrop { background: #060907c9; }
 [role="tooltip"] { position: absolute; padding: 10px 12px; border: 1px solid var(--line); background: var(--screen); color: var(--ink); font-size: .8rem; }
 [role="tooltip"] strong { display: block; color: var(--accent); }
 #photo-tip { right: 0; bottom: 100%; width: min(100%, 290px); }
-.chart .map-tip { right: 8px; bottom: 8px; max-width: calc(100% - 16px); font-size: .8rem; text-shadow: none; pointer-events: none; }
 @media (max-width: 680px) {
   dialog { width: min(450px, calc(100% - 24px)); padding: 16px; }
   .ship-media { grid-template-columns: 1fr; }
@@ -152,6 +151,7 @@ dd { margin: 0; }
   .brand .subtitle { display: block; }
 }
 </style>
+<link rel="stylesheet" href="ais.css">
 </head>
 <body>
 <header>
@@ -189,7 +189,6 @@ dd { margin: 0; }
         <span class="stockton">Stockton</span>
         <span class="nobbys">Nobbys</span>
         <span class="north">↑ N</span>
-        <span class="map-tip" role="tooltip" hidden><strong>Coming soon</strong>Live position, heading, and speed</span>
       </a>
       <figcaption>
         <span>Harbour entrance</span>
@@ -250,6 +249,7 @@ dd { margin: 0; }
   </dl>
 </dialog>
 <script src="ship-art.js"></script>
-<script src="app.js?v=photo-prompt"></script>
+<script src="app.js?v=ais"></script>
+<script src="ais.js"></script>
 </body>
 </html>

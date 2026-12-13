@@ -1,0 +1,39 @@
+.tracker { min-width: 0; }
+.chart canvas { display: block; width: 100%; image-rendering: pixelated; }
+.chart .ais-label { transform: translate(-50%, -50%); }
+.chart .ais-tag { left: 8px; top: 8px; background: #101413eb; padding: 2px 6px; letter-spacing: .06em; }
+.chart .ais-scale { bottom: 8px; right: 10px; border-bottom: 2px solid; text-align: center; }
+.chart .fix {
+  width: 22px; height: 22px; margin: -11px;
+  filter: drop-shadow(0 0 3px #001019);
+  box-shadow: 0 0 0 1px currentColor, 0 0 0 5px #10141360;
+  border-radius: 50%; background: #071117de;
+}
+.fix::after { content:""; display:block; position:absolute; inset:3px; background:currentColor; clip-path:polygon(50% 0,95% 95%,50% 74%,5% 95%); }
+.fix.point::after { inset:6px; clip-path:none; }
+.tracker .telemetry { width:100%; display:flex; justify-content:space-between; flex-wrap:wrap; gap:2px 6px; font-size:.75rem; color:var(--ink); }
+.tracker .credits { width:100%; line-height:1.6; }
+.tracker .credits a { white-space:nowrap; }
+.tracker .aged { color:#ffce88; }
+.tracker .ais-match { color:var(--dim); font-size:.68rem; }
+.previous { border-bottom: 1px solid var(--line); }
+.previous summary {
+  cursor:pointer; display:grid; align-items:center;
+  grid-template-columns:minmax(0,1fr) auto; gap:2px 12px;
+  padding:14px 0; font-size:.88rem; color:var(--ink);
+}
+.previous summary::-webkit-details-marker { display:none; }
+.previous summary::after { content:'›'; color:var(--dim); font-size:1.2rem; line-height:1; }
+.previous[open] summary::after { transform:rotate(90deg); }
+.previous summary:hover::after { color:var(--accent); }
+.previous summary:focus-visible { outline:2px solid var(--accent); }
+.previous summary small { text-transform:uppercase; letter-spacing:.08em; color:var(--dim); }
+.previous-ship { display:flex; gap:0 1ch; flex-wrap:wrap; margin:2px 0 10px; font-size:1rem; overflow-wrap:anywhere; }
+.previous:has(.outbound) { --accent:#aac5ff; }
+.previous time { color:var(--accent); }
+.previous-body { display:grid; align-items:center; grid-template-columns:1fr 36%; gap:22px; padding:4px 0 20px; }
+.previous-body p { font-size:.85rem; color:var(--dim); margin-bottom:6px; }
+.previous-body .route { color:var(--ink); font-size:.95rem; }
+@media (max-width:740px) {
+  .previous-body { grid-template-columns:1fr; gap:8px; }
+}

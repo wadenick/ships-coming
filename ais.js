@@ -1,0 +1,228 @@
+// Reports stay in this browser tab. Only display approved sources.
+(() => {
+  const trial = location.origin === 'http://127.0.0.1:8799';
+  const centre = [151.797238, -32.918641];
+  const endpoint = 'https://ais.openwaters.io/v1/vessels?bbox=-32.964,151.743,-32.873,151.851&max_age=30m';
+  const sources = {
+    aishub: ['AISHub contributors', 'https://www.aishub.net/'],
+
+    station: ['Open Waters AIS volunteer database', 'https://openwaters.io/ais/faq/license/']
+  };
+  if (trial) sources.aisstream = ['aisstream.io', 'https://aisstream.io/'];
+  const metres = ([lon, lat]) => [(lon-centre[0])*93450, (centre[1]-lat)*111200];
+  const normal = s => String(s || '').trim().toUpperCase().replace(/\s+/g,' ');
+  const validHeading = h => Number.isInteger(h) && h >= 0 && h < 360;
+  let reports = [], status = 'Checking AIS…', water, reviewed = [];
+  const views = [...document.querySelectorAll('.tracker')].map(figure => {
+    return {chart:figure.querySelector('.chart'), caption:figure.querySelector('figcaption')};
+  });
+
+  function match(ship) {
+    if (!ship) return {};
+    const records = reviewed.filter(([, record]) =>
+      normal(record.name) === normal(ship.name) && normal(record.type) === normal(ship.type));
+    if (!ship.imo && records.length > 1) return {reason:'Ambiguous vessel identity'};
+    const imo = ship.imo || records[0]?.[0];
+    if (!imo && !trial) return {reason:'No verified AIS identity'};
+    const candidates = reports.filter(({properties:p}) => {
+      if (imo) return String(imo) === String(p.imo);
+      if (!normal(ship.name) || normal(ship.name) !== normal(p.name)) return false;
+      const code = Math.floor(p.type / 10);
+      switch (normal(ship.type)) {
+        case 'BULK CARRIER': case 'GENERAL CARGO': case 'CONTAINER SHIP': return code === 7;
+        case 'PASSENGER/CRUISE': return code === 6;
+        case 'TANKER': case 'OIL TANKER': return code === 8;
+        default: return false;
+      }
+    });
+    if (candidates.length !== 1) return {reason: candidates.length ? 'Ambiguous AIS match' : 'No local AIS match'};
+    return {report:candidates[0], method:imo ? 'IMO '+imo : 'Provisional · name + type'};
+  }
+
+  // Pixel coastline projected in local metres. Keep Nobbys and the fix on screen.
+  function draw(chart, position, heading, colour, label) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 160; canvas.height = 84;
+    const ctx = canvas.getContext('2d');
+    const [x,y] = position || [0,0];
+    const scale = Math.max(33, Math.abs(x)/112, Math.abs(y)/54);
+    const project = ([a,b]) => [Math.round(80+(a-x/2)/scale),Math.round(42+(b-y/2)/scale)];
+    ctx.fillStyle = '#486958'; ctx.fillRect(0,0,160,84);
+    ctx.fillStyle = '#112c35';
+    for (const poly of water) {
+      ctx.beginPath();
+      for (const ring of poly) {
+        ring.forEach((pt,i) => i ? ctx.lineTo(...project(pt)) : ctx.moveTo(...project(pt)));
+        ctx.closePath();
+      }
+      ctx.fill('evenodd');
+    }
+    const pixels = ctx.getImageData(0,0,160,84).data;
+    const sea = i => pixels[i*4] === 17;
+    for(let j=0;j<84;j++) for(let i=0;i<160;i++) {
+      const k=j*160+i;
+      const edge = (i && sea(k-1)) || (i<159 && sea(k+1)) || (j && sea(k-160)) || (j<83 && sea(k+160));
+      if (!sea(k) && edge) ctx.fillStyle='#a5be86';
+      else if (sea(k) && (i%20===0 || j%20===0)) ctx.fillStyle='#183943';
+      else if ((i*41+j*73+i*j)%89===2) ctx.fillStyle=sea(k)?'#24515b':'#547965';
+      else continue;
+      ctx.fillRect(i,j,1,1);
+    }
+    chart.replaceChildren(canvas);
+    function badge(cls, text, point) {
+      const el = document.createElement('span');
+      el.className = cls; el.textContent = text;
+      if (point) {
+        el.style.left = point[0]/160*100+'%';
+        el.style.top = point[1]/84*100+'%';
+      }
+      chart.append(el);
+      return el;
+    }
+    badge('north','↑ N');
+    const fix = project([x,y]);
+    const tag = badge('ais-tag',trial ? 'AIS · LOCAL' : 'AIS');
+    tag.style.color=colour;
+    if (position && fix[0]<55 && fix[1]<18) {
+      tag.style.top='auto';
+      tag.style.bottom='8px';
+    }
+    badge('ais-scale','1 km').style.width=1000/scale/160*100+'%';
+    for(const [name,pt] of [['Nobbys',[-280,240]],['Stockton',[-1220,-900]],['Kooragang',[-2900,-3350]]]) {
+      const [u,v]=project(pt);
+      if (u>18 && u<142 && v>12 && v<74 && (!position || Math.abs(u-fix[0])>26 || Math.abs(v-fix[1])>10))
+        badge('ais-label',name,[u,v]);
+    }
+    if (position) {
+      const marker = badge(validHeading(heading)?'fix':'fix point','',fix);
+      marker.style.color = colour;
+      if (validHeading(heading)) marker.style.transform='rotate('+heading+'deg)';
+    }
+    chart.setAttribute('aria-label',label+' · Open harbour in OpenStreetMap');
+  }
+
+  function paint({chart,caption},ship) {
+    if (!water) return;
+    const {report,method,reason} = match(ship);
+    const p = report?.properties;
+    const age = p ? Math.floor((Date.now()-Date.parse(p.seen))/1000) : NaN;
+    const stale = age >= 300;
+    const colour = stale ? '#ffce88' : ship?.direction==='out' ? '#aac5ff' : '#b0ee95';
+    const position = report && metres(report.geometry.coordinates);
+    let message = status || reason || 'Harbour entrance';
+    if (p) {
+      if (!(age>=-30 && age<1800)) message='No recent AIS report';
+      else if (Math.hypot(...position)>5000) message='Outside 5 km range';
+      else message='';
+    }
+    const line = document.createElement('div');
+    line.className='telemetry';
+    caption.replaceChildren(line);
+    if (message) {
+      line.textContent=message;
+      draw(chart,null,null,'#e1e5dc',message);
+    } else {
+      const hdg = validHeading(p.heading) ? String(p.heading).padStart(3,'0')+'°' : '—';
+      const speed = Number.isFinite(p.sog) && p.sog>=0 && p.sog<102.3 ? p.sog.toFixed(1)+' kn' : '—';
+      const when = document.createElement('span');
+      when.textContent=(stale?'Stale · ':'')+(age<60?'<1':Math.floor(age/60))+' min ago';
+      if(stale) when.className='aged';
+      when.title=stamp(Date.parse(p.seen))+' Newcastle time';
+      line.append('HDG '+hdg+' · '+speed,when);
+      draw(chart,position,p.heading,colour,ship.name+' · '+line.innerText);
+      const info = document.createElement('div');
+      info.className='ais-match';
+      info.textContent=method+' · '+clock.format(Date.parse(p.seen))+' local';
+      caption.append(info);
+    }
+    const credit = document.createElement('div');
+    credit.className='credits';
+    const links = [['Open Waters AIS','https://openwaters.io/ais/']];
+    if (!message) {
+      links.push(sources[p.source]);
+      if (p.source==='station') links.push(['ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/']);
+    }
+    links.push(['OpenFreeMap','https://openfreemap.org/'],['© OpenMapTiles','https://openmaptiles.org/'],['© OpenStreetMap','https://www.openstreetmap.org/copyright']);
+    links.forEach(([text,url],i) => {
+      if(i) credit.append(' · ');
+      credit.append(captionLink(text,url));
+    });
+    caption.append(credit);
+  }
+
+  const previous = document.createElement('details');
+  previous.className = 'previous';
+  previous.hidden = true;
+  previous.innerHTML = `
+    <summary><small>Last scheduled ship movement</small></summary>
+    <div class="previous-body">
+      <div>
+        <span class="direction"></span>
+        <span class="previous-ship"><time></time><strong></strong></span>
+        <p class="route"></p>
+        <p class="planned"></p>
+        <button type="button" class="primary">Ship details</button>
+      </div>
+    </div>`;
+  select('.hero').after(previous);
+  const tracker = select('.hero .tracker').cloneNode(true);
+  previous.querySelector('.previous-body').append(tracker);
+  const priorView = {chart:tracker.querySelector('.chart'), caption:tracker.querySelector('figcaption')};
+  let lastShip;
+
+  function updatePrevious() {
+    const now = Date.now();
+    const prior = schedule?.movements.findLast(s => s.time < now-59999 && s.time > now-86400000);
+    if (prior !== lastShip) {
+      lastShip = prior;
+      previous.hidden = !prior;
+      if (!prior) return;
+      const when = previous.querySelector('time');
+      when.textContent = day.format(prior.time) === day.format(Date.now()) ? clock.format(prior.time) : stamp(prior.time);
+      when.dateTime = new Date(prior.time).toISOString();
+      previous.querySelector('strong').textContent = prior.name;
+      setDirection(previous.querySelector('.direction'), prior);
+      previous.querySelector('.route').textContent = [prior.origin,prior.destination].filter(Boolean).join(' → ');
+      previous.querySelector('.planned').textContent = 'Scheduled time only. Passage at Nobbys is unconfirmed.';
+      previous.querySelector('button').onclick = () => details(prior);
+    }
+    if (prior && previous.open) paint(priorView,prior);
+  }
+  previous.addEventListener('toggle',updatePrevious);
+
+  function update() {
+    updatePrevious();
+    paint(views[0],upcoming[0]);
+    if (dialog.open) paint(views[1],selectedShip);
+  }
+  async function poll() {
+    if (!document.hidden) {
+      try {
+        const res = await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+        if (!res.ok) throw Error('AIS '+res.status);
+        reports = (await res.json()).features.filter(({properties:p,geometry:g}) =>
+          p?.kind==='vessel' && Object.hasOwn(sources,p.source) && g?.type==='Point' &&
+          g.coordinates.length===2 && g.coordinates.every(Number.isFinite));
+        status='';
+      } catch (err) {
+        reports=[]; status='AIS unavailable'; console.warn(err);
+      }
+      update();
+    }
+    setTimeout(poll,60000);
+  }
+  const observer = new MutationObserver(update);
+  for (const id of ['#next-ship','#ship-name','#status']) observer.observe(select(id),{childList:true});
+  observer.observe(dialog,{attributes:true,attributeFilter:['open']});
+  document.addEventListener('visibilitychange',update);
+  setInterval(update,15000);
+  Promise.all([
+    fetch('water.json').then(r=>r.json()), library,
+    fetch('vessels/identities.json').then(r=>r.json()).catch(()=>({}))
+  ]).then(([data,records,identities])=>{
+    water=data;
+    reviewed=Object.entries({...identities,...records});
+    update();
+    poll();
+  }).catch(err=>console.warn('Using the static harbour map',err));
+})();

@@ -57,9 +57,49 @@ The Pacific Opal tanker is a false match for the scheduled bulk carrier.
   Trial [MarineTraffic](https://servicedocs.marinetraffic.com/tag/Vessel-Information/)
   only after checking public display and embedding rights, pricing and coverage.
 
-## Future — local AIS reception and AIS-catcher
+## AIS trial — Open Waters first, Raspberry Pi later
 
 [Issue #1](https://github.com/wadenick/ships-coming/issues/1)
+
+### Phase 1 — Open Waters maps and last scheduled ship movement
+
+For private testing run `python3 prototype/preview.py` and open http://127.0.0.1:8799/.
+Restart after editing. The loopback server stages a temporary copy of the app.
+GitHub Pages excludes the preview server. The browser reads the published schedule
+and requests an anonymous [Open Waters snapshot](https://openwaters.io/api/ais/)
+once per minute while visible. No raw AIS files or tokens are stored.
+
+- On all maps, plot reports within 5 km of Nobbys. Use a unique reviewed
+  name/type record to obtain the IMO when the schedule omits it. Do not fall
+  back from a conflicting IMO. Public maps require a matching IMO from the
+  schedule, reviewed photo library or vessels/identities.json. Only the local
+  trial allows provisional name and class matches and AISstream reports.
+  Public maps display credited AISHub and volunteer reports directly from
+  Open Waters. Suppress ambiguous matches.
+- Each authorised deployment carries one previous scheduled call from the
+  published snapshot for up to 24 hours. The initial record came from
+  [the 15:45 deployment](https://github.com/wadenick/ships-coming/actions/runs/49068170908).
+  The collapsed panel shows a planned time, never a confirmed passage.
+- Show speed over ground in knots, true heading, source and observation time.
+  Use a point for missing heading. Mark reports stale at five minutes and
+  clear them at 30 minutes. The schedule works independently of AIS.
+- The pixel map uses water polygons in local metres east and south of
+  Nobbys (-32.918641, 151.797238). The water layer in `water.json`
+  comes from [OpenFreeMap](https://openfreemap.org/) zoom 12, build
+  20261122_124456_pt, [OpenMapTiles](https://openmaptiles.org/) and
+  [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+  under ODbL. This is an approximate viewing aid.
+
+### Phase 2 — monitor coverage and reassess before expanding sources
+
+Compare scheduled movements and fresh matches for several days, especially
+at the breakwalls. Measure report age, missing headings, source mix and gaps.
+Repeat after the [announced AISstream shutdown](https://openwaters.io/ais/faq/)
+on 31 December 2026 UTC. Review [source-specific permissions](https://openwaters.io/ais/faq/license/)
+and attribution before public display. Exclude uncleared feeds, avoid relaying
+raw positions and require verified IMO or MMSI for published markers.
+
+### Phase 3 — optional local AIS reception and AIS-catcher
 
 Defer hardware purchases, station setup and community sharing until this phase
 is approved. The goal is to show observed positions and true headings for

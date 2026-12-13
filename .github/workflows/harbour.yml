@@ -32,14 +32,19 @@ jobs:
       - name: Prepare site
         run: |
           node --check app.js
+          node --check ais.js
           node --check ship-art.js
+          python3 -m unittest discover -s scripts
           mkdir site
           cp -R vessels site/
-          cp index.html app.js ship-art.js harbour-map.png bulk-carrier.svg site/
+          cp index.html app.js ship-art.js harbour-map.png bulk-carrier.svg ais.js ais.css water.json site/
           echo '{"updatedAt":null,"movements":[]}' > site/movements.json
       - name: Refresh authorised movements
         if: vars.PORT_SCHEDULE_AUTHORIZED == 'true'
-        run: python3 scripts/update.py > site/movements.json
+        run: |
+          python3 scripts/update.py > site/movements.json
+          curl -fsSL --max-time 12 --retry 1 https://wadenick.github.io/ships-coming/movements.json -o previous.json || echo "Skipping unavailable previous schedule"
+          python3 scripts/previous.py site/movements.json previous.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
