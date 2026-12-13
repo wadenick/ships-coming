@@ -47,7 +47,9 @@ jobs:
           python3 scripts/previous.py site/movements.json previous.json
       - name: Resolve vessel identities and list outstanding reviews
         if: vars.PORT_SCHEDULE_AUTHORIZED == 'true'
-        run: python3 scripts/identity_review.py site/movements.json vessels/identities.json site/identity-review.json >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          curl -fsSL --max-time 20 --retry 2 "https://wadenick.github.io/ships-coming/vessels/identities.json?run=${GITHUB_RUN_ID}" -o site/vessels/identities.json
+          python3 scripts/identity_review.py site/movements.json vessels/identities.json site/identity-review.json site/vessels/identities.json previous.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
