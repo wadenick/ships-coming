@@ -59,6 +59,8 @@ The Pacific Opal tanker is a false match for the scheduled bulk carrier.
 
 ## Future — local AIS reception and AIS-catcher
 
+[Issue #1](https://github.com/wadenick/ships-coming/issues/1)
+
 Defer hardware purchases, station setup and community sharing until this phase
 is approved. The goal is to show observed positions and true headings for
 ships approaching or leaving Newcastle Harbour.
@@ -83,7 +85,11 @@ ships approaching or leaving Newcastle Harbour.
 
 ## Future — visitor photos on Wikimedia Commons
 
+[Issue #2](https://github.com/wadenick/ships-coming/issues/2)
+
 The “Add your photo” tooltip is a preview only. It collects no files or personal data.
+Show it only when there is no unique, verified photo match. A failed image
+download does not mean a verified photo is missing.
 
 1. Let visitors take a photo or choose one they took of the ship passing Newcastle Harbour.
    Preview the image and confirm the vessel, date and photographer credit. Suggest
@@ -96,3 +102,14 @@ The “Add your photo” tooltip is a preview only. It collects no files or pers
 3. Let visitors submit the resulting Commons file link for review. Verify the
    vessel, source, rights and attribution before adding it to the existing photo
    library. Keep the current image or illustration during review and on cancellation.
+
+## Future — recent photos for renamed ships
+
+[Issue #3](https://github.com/wadenick/ships-coming/issues/3)
+
+Once visitor uploads are available, offer “Add a recent photo” when the only
+verified photo shows the vessel under a former name, such as Golden Sue
+photographed as Q Sue. Confirm the same hull by IMO and ignore differences
+in capitalisation or spacing. Keep the historical photo and its credit visible
+during review. Once a current-name photo is approved, prefer it and hide the
+prompt. Keep the historical record and attribution in the library.

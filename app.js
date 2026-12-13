@@ -66,6 +66,7 @@ select('dialog').addEventListener('keydown', event => {
 });
 
 async function showPortrait(ship) {
+  contribute.hidden = true;
   const figure = select('#ship-image');
   const canvas = document.createElement('canvas');
   canvas.width = 160;
@@ -81,7 +82,11 @@ async function showPortrait(ship) {
     ship.imo ? String(ship.imo) === imo :
       record.name.toLowerCase() === ship.name.toLowerCase() &&
       record.type.toLowerCase() === ship.type.toLowerCase());
-  if (matches.length !== 1 || !figure.contains(canvas)) return;
+  if (!figure.contains(canvas)) return;
+  if (matches.length !== 1) {
+    contribute.hidden = false;
+    return;
+  }
 
   const [imo, record] = matches[0];
   const photo = new Image();
