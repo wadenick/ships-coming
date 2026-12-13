@@ -59,9 +59,19 @@
     "source": "https://www.marinetraffic.com/en/ais/details/ships/shipid%3A4231315/mmsi%3A311002040/vessel%3AUNITY%20GRIT",
     "type": "Bulk Carrier"
   },
+  "9785366": {
+    "name": "Ionic Patris",
+    "source": "https://www.dco.uscg.mil/Portals/9/DCO%20Documents/5p/CG-5PC/CG-CVC/CVC2/psc/safety/qualship/List_of_Qualified_Vessels52025.pdf#page=72",
+    "type": "Bulk Carrier"
+  },
   "9820685": {
     "name": "Pacific Opal",
     "source": "https://www.uscg.mil/Portals/0/NPFC/COFR/COFR%20Vsl%20Status%20Report.pdf?ver=Bn7gg9JFA2NeoBgJm9fAtA%3D%3D#page=223",
+    "type": "Bulk Carrier"
+  },
+  "9841172": {
+    "name": "Sarah",
+    "source": "https://www.vesselfinder.com/vessels/details/9841172",
     "type": "Bulk Carrier"
   },
   "9873175": {
