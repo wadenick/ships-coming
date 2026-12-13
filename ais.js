@@ -18,6 +18,8 @@
     station: ['Open Waters AIS volunteer database', 'https://openwaters.io/ais/faq/license/']
   };
   if (trial) sources.aisstream = ['aisstream.io', 'https://aisstream.io/'];
+  // Volunteer reports carry the individual receiver key in their source ID.
+  const sourceGroup = id => /^station:ed25519:[A-Za-z0-9_-]{43}$/.test(id) ? 'station' : id;
   const metres = ([lon, lat]) => [(lon-centre[0])*93450, (centre[1]-lat)*111200];
   const normal = s => String(s || '').trim().toUpperCase().replace(/\s+/g,' ');
   const validHeading = h => Number.isInteger(h) && h >= 0 && h < 360;
@@ -149,8 +151,9 @@
     credit.className='credits';
     const links = [['Open Waters AIS','https://openwaters.io/ais/']];
     if (!message) {
-      links.push(sources[p.source]);
-      if (p.source==='station') links.push(['ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/']);
+      const group = sourceGroup(p.source);
+      links.push(sources[group]);
+      if (group==='station') links.push(['ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/']);
     }
     links.push(['OpenFreeMap','https://openfreemap.org/'],['© OpenMapTiles','https://openmaptiles.org/'],['© OpenStreetMap','https://www.openstreetmap.org/copyright']);
     links.forEach(([text,url],i) => {
@@ -211,7 +214,7 @@
         const res = await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(12000)});
         if (!res.ok) throw Error('AIS '+res.status);
         reports = (await res.json()).features.filter(({properties:p,geometry:g}) =>
-          p?.kind==='vessel' && Object.hasOwn(sources,p.source) && g?.type==='Point' &&
+          p?.kind==='vessel' && Object.hasOwn(sources,sourceGroup(p.source)) && g?.type==='Point' &&
           g.coordinates.length===2 && g.coordinates.every(Number.isFinite));
         status='';
       } catch (err) {
