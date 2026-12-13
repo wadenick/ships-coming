@@ -63,20 +63,30 @@
     const ctx = canvas.getContext('2d');
     const [x,y] = position || [0,0];
     const scale = Math.max(33, Math.abs(x)/112, Math.abs(y)/54);
-    const project = ([a,b]) => [Math.round(80+(a-x/2)/scale),Math.round(42+(b-y/2)/scale)];
+    const project = ([a,b]) => [80+(a-x/2)/scale,42+(b-y/2)/scale];
     ctx.fillStyle = '#486958'; ctx.fillRect(0,0,160,84);
     ctx.fillStyle = '#112c35';
+    // Consistently wound exterior rings let one nonzero fill unite adjacent water.
+    ctx.beginPath();
     for (const poly of (scale <= 80 ? water.harbour : water.offshore)) {
-      ctx.beginPath();
       for (const ring of poly) {
         ring.forEach((pt,i) => i ? ctx.lineTo(...project(pt)) : ctx.moveTo(...project(pt)));
         ctx.closePath();
       }
-      ctx.fill('evenodd');
     }
-    // Keep narrow mapped structures continuous even below one chart pixel.
-    ctx.fillStyle = ctx.strokeStyle = '#486958';
-    ctx.lineJoin = 'round';
+    ctx.fill();
+    // River and ocean tiles share this edge at the mouth. The offshore
+    // tiles simplify it differently, leaving a sliver between the polygons.
+    ctx.beginPath();
+    ctx.moveTo(...project([172,-646]));
+    ctx.lineTo(...project([397,-496]));
+    ctx.lineTo(...project([620,-358]));
+    ctx.strokeStyle = '#112c35';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Restore the surveyed footprints at the ends of the shared water edge.
+    ctx.fillStyle = '#486958';
     for (const wall of breakwalls) {
       ctx.beginPath();
       wall.forEach(([a,b], i) => {
@@ -86,10 +96,9 @@
       });
       ctx.closePath();
       ctx.fill();
-      ctx.stroke();
     }
     const pixels = ctx.getImageData(0,0,160,84).data;
-    const sea = i => pixels[i*4] === 17;
+    const sea = i => pixels[i*4] < 25;
     for(let j=0;j<84;j++) for(let i=0;i<160;i++) {
       const k=j*160+i;
       const edge = (i && sea(k-1)) || (i<159 && sea(k+1)) || (j && sea(k-160)) || (j<83 && sea(k+160));
@@ -99,8 +108,7 @@
       else continue;
       ctx.fillRect(i,j,1,1);
     }
-    // Trace the crest from a point inside each shore. Solid, overlapping
-    // pixel squares keep diagonal sections joined at fractional zooms.
+    // Trace the crest from a point inside each shore. A single chart pixel keeps the crest readable at offshore scales.
     const crests = [
       [[40,-25],[135,-75],[365,-190],[535,-285],[600,-340]],
       [[-685,-375],[-540,-349],[-417,-328],[-306,-341],[-232,-371],[-165,-415],[154,-629]]
@@ -110,9 +118,9 @@
       let [u,v] = project(crest[0]);
       for (const point of crest.slice(1)) {
         const [endU,endV] = project(point);
-        const steps = Math.max(1, Math.abs(endU-u), Math.abs(endV-v));
+        const steps = Math.ceil(Math.max(1, Math.abs(endU-u), Math.abs(endV-v)));
         for (let step=0; step<=steps; step++) {
-          ctx.fillRect(Math.round(u+(endU-u)*step/steps), Math.round(v+(endV-v)*step/steps), 2, 2);
+          ctx.fillRect(Math.round(u+(endU-u)*step/steps), Math.round(v+(endV-v)*step/steps), 1, 1);
         }
         [u,v] = [endU,endV];
       }
