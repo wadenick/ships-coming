@@ -164,7 +164,7 @@ function render() {
     status.textContent = '';
     return;
   }
-  const stale = now - schedule.updatedAt > 60 * 60 * 1000;
+  const stale = now - schedule.updatedAt >= 30 * 60 * 1000;
   status.textContent = (stale ? 'Schedule may be outdated. ' : '') + 'Updated ' + stamp(schedule.updatedAt) + ' · Port Authority of NSW';
   if (!next) {
     status.textContent = 'No upcoming movements in this update. ' + status.textContent;
