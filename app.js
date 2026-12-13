@@ -6,6 +6,24 @@ const stamp = time => day.format(time) + ' · ' + clock.format(time);
 const filters = document.querySelectorAll('[data-filter]');
 const list = select('.movements');
 select('.ship-media').append(select('.hero .tracker').cloneNode(true));
+document.querySelectorAll('.chart').forEach((chart, index) => {
+  const tip = chart.querySelector('.map-tip');
+  tip.id = 'map-tip-' + index;
+  chart.setAttribute('aria-describedby', tip.id);
+  const show = () => { tip.hidden = false; };
+  const hide = () => { tip.hidden = true; };
+  chart.addEventListener('mouseenter', show);
+  chart.addEventListener('focus', show);
+  chart.addEventListener('mouseleave', hide);
+  chart.addEventListener('blur', hide);
+  chart.closest('dialog')?.addEventListener('close', hide);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !tip.hidden) {
+      event.preventDefault();
+      hide();
+    }
+  });
+});
 let filter = 'all';
 let schedule;
 let upcoming = [];
@@ -29,15 +47,32 @@ function captionLink(label, url) {
   return link;
 }
 
+const contribute = select('.contribute');
+const addPhoto = contribute.querySelector('button');
+const photoTip = select('#photo-tip');
+function showPhotoTip() { photoTip.hidden = false; }
+function hidePhotoTip() { photoTip.hidden = true; }
+contribute.onmouseenter = addPhoto.onfocus = addPhoto.onclick = showPhotoTip;
+contribute.onmouseleave = addPhoto.onblur = select('dialog').onclose = hidePhotoTip;
+select('dialog').addEventListener('pointerdown', event => {
+  if (!contribute.contains(event.target)) hidePhotoTip();
+});
+select('dialog').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !photoTip.hidden) {
+    event.preventDefault();
+    hidePhotoTip();
+  }
+});
+
 async function showPortrait(ship) {
-  const figure = select('#portrait');
+  const figure = select('#ship-image');
   const canvas = document.createElement('canvas');
   canvas.width = 160;
   canvas.height = 84;
   canvas.setAttribute('role', 'img');
-  const caption = document.createElement('figcaption');
+  const caption = select('#ship-credit');
   caption.textContent = drawVessel(canvas, ship.type) + ' · Illustration';
-  figure.replaceChildren(canvas, caption);
+  figure.replaceChildren(canvas);
 
   // The published schedule lacks IMO numbers. Require a unique, reviewed
   // name and type pair, and prefer an explicit IMO when available.

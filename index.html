@@ -96,6 +96,13 @@ dialog::backdrop { background: #060907c9; }
 #portrait img, #portrait canvas { display: block; width: 100%; height: auto; aspect-ratio: 160 / 84; object-fit: cover; }
 #portrait canvas { image-rendering: pixelated; }
 .ship-media figcaption { font-size: .72rem; color: var(--dim); margin-top: 6px; }
+#portrait figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; position: relative; }
+.contribute { margin-left: auto; }
+.contribute button { color: var(--accent); text-decoration: underline; text-underline-offset: .25em; padding-block: 4px; margin-block: -4px; }
+[role="tooltip"] { position: absolute; padding: 10px 12px; border: 1px solid var(--line); background: var(--screen); color: var(--ink); font-size: .8rem; }
+[role="tooltip"] strong { display: block; color: var(--accent); }
+#photo-tip { right: 0; bottom: 100%; width: min(100%, 290px); }
+.chart .map-tip { right: 8px; bottom: 8px; max-width: calc(100% - 16px); font-size: .8rem; text-shadow: none; pointer-events: none; }
 @media (max-width: 680px) {
   dialog { width: min(450px, calc(100% - 24px)); padding: 16px; }
   .ship-media { grid-template-columns: 1fr; }
@@ -114,7 +121,7 @@ dd { margin: 0; }
 <header>
   <div class="wrap masthead">
     <div class="brand">
-      <div><h1>Ship’s Coming</h1><p class="place">Newcastle Harbour Arrivals and Departures</p></div>
+      <div><h1>Ship’s Coming</h1><p class="place">Newcastle Harbour (AUNTL) Arrivals and Departures</p></div>
     </div>
   </div>
 </header>
@@ -143,6 +150,7 @@ dd { margin: 0; }
         <span class="stockton">Stockton</span>
         <span class="nobbys">Nobbys</span>
         <span class="north">↑ N</span>
+        <span class="map-tip" role="tooltip" hidden><strong>Coming soon</strong>Live position, heading, and speed</span>
       </a>
       <figcaption>
         <span>Harbour entrance</span>
@@ -180,7 +188,16 @@ dd { margin: 0; }
   </div>
   <h2 id="ship-name"></h2>
   <div class="ship-media">
-    <figure id="portrait"></figure>
+    <figure id="portrait">
+      <div id="ship-image"></div>
+      <figcaption>
+        <span id="ship-credit"></span>
+        <span class="contribute">
+          <button type="button" aria-describedby="photo-tip">Add your photo</button>
+          <span id="photo-tip" role="tooltip" hidden><strong>Coming soon</strong>Share your own photo of this ship on Wikimedia Commons under a free licence you choose.</span>
+        </span>
+      </figcaption>
+    </figure>
   </div>
   <dl>
     <div><dt id="ship-time-label"></dt><dd id="ship-time"></dd></div>
@@ -190,6 +207,6 @@ dd { margin: 0; }
   </dl>
 </dialog>
 <script src="ship-art.js"></script>
-<script src="app.js?v=3dd95ed"></script>
+<script src="app.js?v=map-tip"></script>
 </body>
 </html>

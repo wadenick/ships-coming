@@ -63,3 +63,19 @@ ships approaching or leaving Newcastle Harbour.
    maps. Use a plain point for missing heading, including AIS value 511.
    Flag stale reports and handle ships outside the map bounds. Never infer
    a ship’s location or heading from the schedule.
+
+## Future — visitor photos on Wikimedia Commons
+
+The “Add your photo” tooltip is a preview only. It collects no files or personal data.
+
+1. Let visitors take a photo or choose one they took of the ship passing Newcastle Harbour.
+   Preview the image and confirm the vessel, date and photographer credit. Suggest
+   the ship name and verified IMO when available. Avoid publishing precise camera
+   coordinates by default.
+2. Start with a guided handoff to the [Commons Upload Wizard](https://commons.wikimedia.org/wiki/Special:UploadWizard).
+   Explain public reuse, confirm authorship and help the photographer choose a
+   Commons-compatible free licence. Leave sign-in, licence selection and final
+   publication with the photographer on Commons.
+3. Let visitors submit the resulting Commons file link for review. Verify the
+   vessel, source, rights and attribution before adding it to the existing photo
+   library. Keep the current image or illustration during review and on cancellation.
