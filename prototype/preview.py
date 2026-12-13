@@ -1,22 +1,32 @@
-"""Serve an isolated local preview. No AIS data is served or saved here."""
+"""Serve current workspace assets with the published harbour schedule."""
+import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from shutil import copy, copytree
-from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 
+
+class Preview(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if urlsplit(self.path).path == '/movements.json':
+            self.send_response(302)
+            self.send_header('Location', 'https://wadenick.github.io/ships-coming/movements.json')
+            self.end_headers()
+            return
+        super().do_GET()
+
+    def end_headers(self):
+        self.send_header('Cache-Control', 'no-store')
+        super().end_headers()
+
+
 if __name__ == '__main__':
-    with TemporaryDirectory() as tmp:
-        site = Path(tmp)
-        for name in ['index.html', 'bulk-carrier.svg', 'harbour-map.png', 'ship-art.js', 'ais.js', 'ais.css', 'water.json']:
-            copy(ROOT / name, site)
-        copytree(ROOT / 'vessels', site / 'vessels')
-        js = (ROOT / 'app.js').read_text().replace(
-            './movements.json', 'https://wadenick.github.io/ships-coming/movements.json')
-        (site / 'app.js').write_text(js)
-        handler = partial(SimpleHTTPRequestHandler, directory=tmp)
-        with ThreadingHTTPServer(('127.0.0.1', 8799), handler) as server:
-            print('http://127.0.0.1:8799/', flush=True)
-            server.serve_forever()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--port', type=int, default=8799)
+    args = parser.parse_args()
+    handler = partial(Preview, directory=str(ROOT))
+    with ThreadingHTTPServer(('127.0.0.1', args.port), handler) as server:
+        print(f'http://127.0.0.1:{args.port}/', flush=True)
+        server.serve_forever()

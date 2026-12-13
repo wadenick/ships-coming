@@ -50,6 +50,12 @@
     return {report:candidates[0], method:imo ? 'IMO '+imo : 'Provisional · name + type'};
   }
 
+  // OSM breakwater footprints 577454985 (Nobbys) and 577454986 (Stockton), in local metres.
+  const breakwalls = [
+    [[135,-60],[125,-89],[148,-102],[167,-112],[218,-141],[287,-178],[323,-197],[398,-232],[467,-273],[481,-280],[498,-288],[506,-293],[533,-306],[551,-321],[561,-337],[565,-349],[579,-363],[585,-365],[603,-363],[620,-358],[623,-348],[632,-335],[630,-317],[540,-265],[361,-179],[192,-91]],
+    [[-543,-357],[-416,-338],[-354,-343],[-307,-352],[-238,-383],[-166,-428],[114,-616],[128,-627],[134,-644],[144,-652],[160,-651],[173,-646],[179,-630],[178,-617],[169,-611],[159,-610],[149,-606],[-166,-401],[-204,-379],[-236,-358],[-269,-344],[-305,-330],[-347,-322],[-380,-316],[-438,-316],[-502,-325],[-594,-342],[-646,-354],[-639,-374]]
+  ];
+
   // Pixel coastline projected in local metres. Keep Nobbys and the fix on screen.
   function draw(chart, position, heading, colour, label) {
     const canvas = document.createElement('canvas');
@@ -67,6 +73,20 @@
         ctx.closePath();
       }
       ctx.fill('evenodd');
+    }
+    // Keep narrow mapped structures continuous even below one chart pixel.
+    ctx.fillStyle = ctx.strokeStyle = '#486958';
+    ctx.lineJoin = 'round';
+    for (const wall of breakwalls) {
+      ctx.beginPath();
+      wall.forEach(([a,b], i) => {
+        const u = 80+(a-x/2)/scale, v = 42+(b-y/2)/scale;
+        if (i === 0) ctx.moveTo(u,v);
+        else ctx.lineTo(u,v);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     }
     const pixels = ctx.getImageData(0,0,160,84).data;
     const sea = i => pixels[i*4] === 17;
