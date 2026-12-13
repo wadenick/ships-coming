@@ -99,6 +99,24 @@
       else continue;
       ctx.fillRect(i,j,1,1);
     }
+    // Trace the crest from a point inside each shore. Solid, overlapping
+    // pixel squares keep diagonal sections joined at fractional zooms.
+    const crests = [
+      [[40,-25],[135,-75],[365,-190],[535,-285],[600,-340]],
+      [[-685,-375],[-540,-349],[-417,-328],[-306,-341],[-232,-371],[-165,-415],[154,-629]]
+    ];
+    ctx.fillStyle = '#a5be86';
+    for (const crest of crests) {
+      let [u,v] = project(crest[0]);
+      for (const point of crest.slice(1)) {
+        const [endU,endV] = project(point);
+        const steps = Math.max(1, Math.abs(endU-u), Math.abs(endV-v));
+        for (let step=0; step<=steps; step++) {
+          ctx.fillRect(Math.round(u+(endU-u)*step/steps), Math.round(v+(endV-v)*step/steps), 2, 2);
+        }
+        [u,v] = [endU,endV];
+      }
+    }
     chart.replaceChildren(canvas);
     function badge(cls, text, point) {
       const el = document.createElement('span');
