@@ -91,6 +91,10 @@ button:hover, a:hover { color: var(--accent); }
 .row span, dd { overflow-wrap: anywhere; }
 dialog { color: var(--ink); background: var(--screen); width: min(440px, calc(100% - 32px)); border: 1px solid var(--dim); padding: 24px; }
 dialog::backdrop { background: #060907c9; }
+#portrait { margin: 12px 0 0; }
+#portrait img, #portrait canvas { display: block; width: 100%; height: auto; }
+#portrait canvas { image-rendering: pixelated; }
+#portrait figcaption { font-size: .72rem; color: var(--dim); margin-top: 6px; }
 dialog h2 { margin-top: 12px; }
 dl > div { display: flex; justify-content: space-between; gap: 12px; padding-block: 8px; border-bottom: 1px solid var(--line); font-size: .85rem; }
 dd { margin: 0; }
@@ -170,6 +174,7 @@ dd { margin: 0; }
     <form method="dialog"><button class="close" autofocus>Close</button></form>
   </div>
   <h2 id="ship-name"></h2>
+  <figure id="portrait"></figure>
   <dl>
     <div><dt id="ship-time-label"></dt><dd id="ship-time"></dd></div>
     <div><dt>From</dt><dd id="origin"></dd></div>
@@ -177,6 +182,7 @@ dd { margin: 0; }
     <div><dt>Vessel type</dt><dd id="ship-type"></dd></div>
   </dl>
 </dialog>
+<script src="ship-art.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

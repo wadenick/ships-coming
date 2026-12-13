@@ -15,7 +15,58 @@ function setDirection(element, ship) {
   element.classList.toggle('outbound', departure);
 }
 
+const library = fetch('./vessels/index.json')
+  .then(response => response.json())
+  .catch(() => ({}));
+
+function captionLink(label, url) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.textContent = label;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  return link;
+}
+
+async function showPortrait(ship) {
+  const figure = select('#portrait');
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 84;
+  canvas.setAttribute('role', 'img');
+  const caption = document.createElement('figcaption');
+  caption.textContent = drawVessel(canvas, ship.type) + ' · Illustration';
+  figure.replaceChildren(canvas, caption);
+
+  // The published schedule lacks IMO numbers. Require a unique, reviewed
+  // name and type pair, and prefer an explicit IMO when available.
+  const matches = Object.entries(await library).filter(([imo, record]) =>
+    ship.imo ? String(ship.imo) === imo :
+      record.name.toLowerCase() === ship.name.toLowerCase() &&
+      record.type.toLowerCase() === ship.type.toLowerCase());
+  if (matches.length !== 1 || !figure.contains(canvas)) return;
+
+  const [imo, record] = matches[0];
+  const photo = new Image();
+  photo.alt = record.picturedAs + (record.date ? ', ' + record.date : '');
+  photo.src = './vessels/' + imo + '.jpg';
+  try {
+    await photo.decode();
+  } catch {
+    return;
+  }
+  // A slow photo may finish after the visitor opens another vessel.
+  if (!figure.contains(canvas)) return;
+  const licence = record.licenseUrl ? captionLink(record.license, record.licenseUrl) : record.license;
+  caption.replaceChildren();
+  if (record.name !== record.picturedAs) caption.append('Photographed as ' + record.picturedAs + ' · ');
+  if (record.date) caption.append(record.date.slice(0, 4) + ' · ');
+  caption.append(captionLink(record.credit, record.source), ' · ', licence);
+  canvas.replaceWith(photo);
+}
+
 function details(ship) {
+  showPortrait(ship);
   setDirection(select('#ship-direction'), ship);
   select('#ship-name').textContent = ship.name;
   select('#ship-time-label').textContent = ship.direction === 'in' ? 'Scheduled arrival' : 'Scheduled departure';

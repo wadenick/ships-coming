@@ -3,8 +3,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      review_photos:
+        description: Search Commons for photo candidates
+        type: boolean
+        default: false
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '7,22,37,52 0-19,21-23 * * *'
+    - cron: '22,37,52 20 * * *'
+    - cron: '7 20 * * *'
 permissions:
   contents: read
   pages: write
@@ -25,8 +32,10 @@ jobs:
       - name: Prepare site
         run: |
           node --check app.js
+          node --check ship-art.js
           mkdir site
-          cp index.html app.js harbour-map.png site/
+          cp -R vessels site/
+          cp index.html app.js ship-art.js harbour-map.png site/
           echo '{"updatedAt":null,"movements":[]}' > site/movements.json
       - name: Refresh authorised movements
         if: vars.PORT_SCHEDULE_AUTHORIZED == 'true'
@@ -36,3 +45,16 @@ jobs:
           path: site
       - uses: actions/deploy-pages@v4
         id: deploy
+  photo-review:
+    if: (inputs.review_photos || github.event.schedule == '7 20 * * *') && vars.PORT_SCHEDULE_AUTHORIZED == 'true'
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: List Commons candidates for identity and licence review
+        run: |
+          python3 scripts/update.py > movements.json
+          python3 scripts/photos.py --search movements.json
