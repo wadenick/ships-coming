@@ -38,6 +38,10 @@ h1::before { content: "> " / ""; color: var(--accent); }
 .place, .subtle, .hero-note, .watch p, dt { color: var(--dim); }
 .place, .subtle, .watch { font-size: .8rem; }
 main { padding-block: 36px 24px; }
+.site-footer { text-align: center; padding-bottom: 32px; color: var(--dim); font-size: .75rem; }
+.site-footer hr { margin: 0 0 24px; border: 0; border-top: 1px solid var(--line); }
+.site-footer a { text-underline-offset: .15em; }
+.site-footer a:hover, .site-footer a:focus-visible { color: var(--ink); }
 .eyebrow, .later h2 { text-transform: uppercase; font-size: .75rem; letter-spacing: .09em; font-weight: 600; }
 .eyebrow, .direction, .primary { color: var(--accent); }
 .hero { display: grid; grid-template-columns: 1fr 36%; gap: 22px; align-items: center; padding: 18px 0 24px; border-bottom: 1px solid var(--line); }
@@ -191,6 +195,10 @@ dd { margin: 0; }
     <p>Port schedules give planned arrival and departure times. Passing times at <a href="https://www.google.com/maps/search/?api=1&amp;query=-32.918641%2C151.797238">the breakwall</a> can differ.</p>
   </aside>
 </main>
+<footer class="wrap site-footer">
+  <hr>
+  <p>Built by <a href="https://github.com/wadenick">wadenick</a></p>
+</footer>
 <dialog aria-labelledby="ship-name">
   <div class="dialog-top">
     <span class="direction" id="ship-direction"></span>
