@@ -126,6 +126,32 @@ dd { margin: 0; }
   main { padding-top: 24px; }
   .filters button { padding-inline: 5px; }
 }
+.movement-day { display: none; }
+@media (max-width: 430px), (max-width: 520px) and (orientation: portrait) {
+  .brand .tagline, .row .date, .row .type { display: none; }
+  .brand img { width: clamp(76px, 19vw, 100px); transform: translateY(-3px); }
+  .later .section-heading { gap: 4px; }
+  .movement-day {
+    display: block;
+    padding: 12px 0 5px;
+    font-size: .72rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .row {
+    grid-template-columns: 5ch 1fr auto;
+    grid-template-areas: "time name direction" ". port port";
+    padding: 12px 0;
+    gap: 2px 9px;
+    align-items: baseline;
+  }
+  .row:has(.outbound) { --accent: #aac5ff; }
+  .row time { grid-area: time; color: var(--accent); }
+  .row .name { grid-area: name; font-weight: 600; }
+  .row .direction { grid-area: direction; }
+  .row .port { grid-area: port; text-align: left; font-size: .78rem; }
+}
 </style>
 </head>
 <body>
@@ -135,7 +161,7 @@ dd { margin: 0; }
       <h1>Ship’s Coming</h1>
       <img src="bulk-carrier.svg" width="139" height="43" alt="">
       <p class="place">Newcastle Harbour (AUNTL) Arrivals and Departures</p>
-      <p class="place">Plan viewing times, and add your own photograph of any ship that doesn't yet have one.</p>
+      <p class="place tagline">Plan viewing times, and add your own photograph of any ship that doesn't yet have one</p>
     </div>
   </div>
 </header>
@@ -225,6 +251,6 @@ dd { margin: 0; }
   </dl>
 </dialog>
 <script src="ship-art.js"></script>
-<script src="app.js?v=card-arrows"></script>
+<script src="app.js?v=portrait-days"></script>
 </body>
 </html>

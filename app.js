@@ -1,6 +1,7 @@
 const select = selector => document.querySelector(selector);
 const zone = 'Australia/Sydney';
 const day = new Intl.DateTimeFormat('en-AU', { timeZone: zone, day: 'numeric', month: 'short' });
+const movementDay = new Intl.DateTimeFormat('en-AU', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'short' });
 const clock = new Intl.DateTimeFormat('en-AU', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const stamp = time => day.format(time) + ' · ' + clock.format(time);
 const filters = document.querySelectorAll('[data-filter]');
@@ -152,7 +153,7 @@ dialog.addEventListener('close', () => {
   if (index >= 0) list.querySelectorAll('.row')[index]?.focus();
 });
 
-function row(ship) {
+function row(ship, index, ships) {
   const item = document.createElement('li');
   const button = document.createElement('button');
   button.className = 'row';
@@ -167,6 +168,12 @@ function row(ship) {
   const port = inbound ? ship.origin : ship.destination;
   button.querySelector('.port').textContent = port ? (inbound ? 'From ' : 'To ') + port : '—';
   button.onclick = () => details(ship);
+  if (index === 0 || day.format(ships[index - 1].time) !== day.format(ship.time)) {
+    const heading = document.createElement('span');
+    heading.className = 'movement-day';
+    heading.textContent = movementDay.format(ship.time);
+    item.append(heading);
+  }
   item.append(button);
   return item;
 }
