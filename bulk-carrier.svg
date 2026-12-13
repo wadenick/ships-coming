@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="11 20 139 43" shape-rendering="crispEdges">
+  <title>Bulk carrier</title>
+  <defs>
+    <path id="windows" d="M27 33h2v1h-2zm3 0h2v1h-2zm3 0h2v1h-2zm3 0h2v1h-2zm3 0h2v1h-2z"/>
+    <g id="hatch">
+      <path fill="#385765" d="M46 45h15v3H46z"/>
+      <path fill="#eee8cb" d="M46 44h15v1H46z"/>
+    </g>
+  </defs>
+  <path fill="#192f40" d="M11 49h124v-2h15v4h-1v3h-1v3h-1v3H14v-1h-1v-3h-1v-3h-1z"/>
+  <path fill="#b44836" d="M14 60h132v3H15v-1h-1zM18 29h6v19h-6z"/>
+  <path fill="#0e242e" d="M11 49h139v1H11zM139 51h2v2h-2zM18 28h6v4h-6zM139 35h1v12h-1z"/>
+  <path fill="#385765" d="M133 46h1v-2h1v-2h1v-1h1v-2h1v-2h1v-1h1v1h-1v2h-1v2h-1v1h-1v2h-1v2h-1v1h-1zM120 55h8v1h-8z"/>
+  <path fill="#eee8cb" d="M24 31h19v4h-2v13H26V35h-2zM31 21h5v1h-5zM118 53h12v1h-12z"/>
+  <path fill="#9daea4" d="M26 35h3v13h-3z"/>
+  <g fill="#0e242e">
+    <path d="M24 30h19v1H24zM32 20h1v1h-1zm0 2h1v8h-1zM29 24h7v1h-7z"/>
+    <use href="#windows"/><use href="#windows" y="4"/>
+    <use href="#windows" y="8"/><use href="#windows" y="12"/>
+  </g>
+  <path fill="#b44836" d="M33 27h3v2h-3z"/>
+  <path fill="#ff953d" d="M22 43h7v3h-7z"/>
+  <use href="#hatch"/><use href="#hatch" x="18"/><use href="#hatch" x="36"/>
+  <use href="#hatch" x="54"/><use href="#hatch" x="72"/>
+  <path fill="#e7a34c" d="M15 48h119v1H15z"/>
+  <use href="#windows" x="-9" y="19" fill="#eee8cb"/>
+</svg>

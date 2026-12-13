@@ -35,7 +35,7 @@ jobs:
           node --check ship-art.js
           mkdir site
           cp -R vessels site/
-          cp index.html app.js ship-art.js harbour-map.png site/
+          cp index.html app.js ship-art.js harbour-map.png bulk-carrier.svg site/
           echo '{"updatedAt":null,"movements":[]}' > site/movements.json
       - name: Refresh authorised movements
         if: vars.PORT_SCHEDULE_AUTHORIZED == 'true'

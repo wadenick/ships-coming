@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101413">
+<link rel="icon" type="image/svg+xml" href="bulk-carrier.svg">
 <title>Ship’s Coming · Newcastle Harbour</title>
 <style>
 [hidden] { display: none !important; }
@@ -26,6 +27,12 @@ a { text-underline-offset: .25em; }
 :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .masthead, .section-heading, .dialog-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .masthead { border-bottom: 1px solid var(--line); padding-block: 24px; }
+.brand { width: 100%; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
+.brand img { grid-area: 1 / 2 / 4; width: 180px; height: auto; }
+@media (max-width: 900px) {
+  .brand img { grid-row: 1; width: clamp(90px, 22vw, 140px); }
+  .brand .place { grid-column: 1 / -1; }
+}
 h1 { font-size: 1.2rem; letter-spacing: -.04em; }
 h1::before { content: "> " / ""; color: var(--accent); }
 .place, .subtle, .hero-note, .watch p, dt { color: var(--dim); }
@@ -121,11 +128,10 @@ dd { margin: 0; }
 <header>
   <div class="wrap masthead">
     <div class="brand">
-      <div>
-        <h1>Ship’s Coming</h1>
-        <p class="place">Newcastle Harbour (AUNTL) Arrivals and Departures</p>
-        <p class="place">Plan viewing times, and add your own photograph of any ship that doesn't yet have one.</p>
-      </div>
+      <h1>Ship’s Coming</h1>
+      <img src="bulk-carrier.svg" width="139" height="43" alt="">
+      <p class="place">Newcastle Harbour (AUNTL) Arrivals and Departures</p>
+      <p class="place">Plan viewing times, and add your own photograph of any ship that doesn't yet have one.</p>
     </div>
   </div>
 </header>

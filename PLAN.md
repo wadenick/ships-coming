@@ -6,6 +6,23 @@ The site uses the Port Authority of NSW schedule for arrivals and departures.
 The pixel map shows the harbour entrance. Scheduled movement times and observed
 vessel positions are separate data sources.
 
+## Hosted refresh fallback
+
+GitHub Actions targets minutes 12, 27, 42 and 57 each hour. The separate
+pages-watchdog Cloudflare Worker checks the published movements.json every
+five minutes. After a three-minute grace period it checks for pending or
+successful runs and can dispatch harbour.yml on main through a GitHub App.
+
+Each missed slot gets at most one recovery attempt. Two attempts against
+an unchanged snapshot trigger an hour of backoff. A delayed native run can
+still follow a dispatch. Pages deployments are serialised. The site flags
+data aged 30 minutes or more. The Worker logs stale data and fetch errors.
+External alert delivery requires a configured webhook.
+
+Keep photo review separate. If an upstream fetch fails, preserve the last
+successful deployment. To pause recovery, set this project to observe in
+the watchdog configuration and deploy it. Each project has independent state.
+
 ## Next — ship photographs and fallback art
 
 Look up each new vessel once by verified IMO and reuse the result on repeat
