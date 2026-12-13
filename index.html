@@ -152,6 +152,9 @@ dd { margin: 0; }
   .row .direction { grid-area: direction; }
   .row .port { grid-area: port; text-align: left; font-size: .78rem; }
 }
+@media (max-width: 420px) {
+  .brand .subtitle { display: block; }
+}
 </style>
 </head>
 <body>
@@ -160,7 +163,7 @@ dd { margin: 0; }
     <div class="brand">
       <h1>Ship’s Coming</h1>
       <img src="bulk-carrier.svg" width="139" height="43" alt="">
-      <p class="place">Newcastle Harbour (AUNTL) Arrivals and Departures</p>
+      <p class="place">Newcastle Harbour (AUNTL) <span class="subtitle">Arrivals and Departures</span></p>
       <p class="place tagline">Plan viewing times, and add your own photograph of any ship that doesn't yet have one</p>
     </div>
   </div>
