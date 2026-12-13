@@ -15,9 +15,9 @@
   const sources = {
     aishub: ['AISHub contributors', 'https://www.aishub.net/'],
 
+    aisstream: ['aisstream.io', 'https://aisstream.io/'],
     station: ['Open Waters AIS volunteer database', 'https://openwaters.io/ais/faq/license/']
   };
-  if (trial) sources.aisstream = ['aisstream.io', 'https://aisstream.io/'];
   // Volunteer reports carry the individual receiver key in their source ID.
   const sourceGroup = id => /^station:ed25519:[A-Za-z0-9_-]{43}$/.test(id) ? 'station' : id;
   const metres = ([lon, lat]) => [(lon-centre[0])*93450, (centre[1]-lat)*111200];

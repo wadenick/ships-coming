@@ -76,8 +76,8 @@ once per minute while visible. No raw AIS files or tokens are stored.
   IMO numbers and lists unresolved name/type pairs in identity-review.json
   and the workflow summary. Review that queue against ship registers and add
   the IMO, scheduled name, type and source to the identity registry. Only the local
-  trial allows provisional name and class matches and AISstream reports.
-  Public maps display credited AISHub and volunteer reports directly from
+  trial allows provisional name and class matches.
+  Public maps display credited AISHub, AISstream and volunteer reports directly from
   Open Waters. Suppress ambiguous matches.
 - Each authorised deployment carries one previous scheduled call from the
   published snapshot for up to 24 hours. The initial record came from
