@@ -236,7 +236,13 @@
       if (history) {
         const detail = document.createElement('div');
         detail.className='ais-match';
-        detail.textContent=history.message;
+        if (history.report) {
+          const {mmsi, name} = history.report.properties;
+          const slug = name.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+          detail.append(captionLink(history.message, 'https://openwaters.io/ais/vessels/'+mmsi+'-'+slug));
+        } else {
+          detail.textContent=history.message;
+        }
         caption.append(detail);
       }
       draw(chart,null,null,'#e1e5dc',message);
