@@ -27,6 +27,8 @@
   "9519183": {
     "name": "Corona Optimum",
     "source": "https://www.classnk.or.jp/register/regships/one_dsp.aspx?imo=9519183",
+    "buildYear": 2009,
+    "buildYearSource": "https://openwaters.io/ais/vessels/538003767-corona-optimum",
     "type": "Bulk Carrier"
   },
   "9553050": {

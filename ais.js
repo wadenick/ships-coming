@@ -57,6 +57,13 @@
     return {report, method};
   }
 
+  // The Commons draft may suggest an IMO from the same uniquely matched AIS
+  // report shown on the map. Keep the suggestion separate from verified data.
+  window.shipComingAISIMO = ship => {
+    const report = match(ship).report;
+    return report?.properties.imo || '';
+  };
+
   // OSM breakwater footprints 577454985 (Nobbys) and 577454986 (Stockton), in local metres.
   const breakwalls = [
     [[135,-60],[125,-89],[148,-102],[167,-112],[218,-141],[287,-178],[323,-197],[398,-232],[467,-273],[481,-280],[498,-288],[506,-293],[533,-306],[551,-321],[561,-337],[565,-349],[579,-363],[585,-365],[603,-363],[620,-358],[623,-348],[632,-335],[630,-317],[540,-265],[361,-179],[192,-91]],

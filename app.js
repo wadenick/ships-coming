@@ -20,6 +20,9 @@ function setDirection(element, ship) {
 const library = fetch('./vessels/index.json')
   .then(response => response.json())
   .catch(() => ({}));
+const identities = fetch('./vessels/identities.json')
+  .then(response => response.json())
+  .catch(() => ({}));
 
 function captionLink(label, url) {
   const link = document.createElement('a');
@@ -32,20 +35,79 @@ function captionLink(label, url) {
 
 const contribute = select('.contribute');
 const addPhoto = contribute.querySelector('button');
-const photoTip = select('#photo-tip');
-function showPhotoTip() { photoTip.hidden = false; }
-function hidePhotoTip() { photoTip.hidden = true; }
-contribute.onmouseenter = addPhoto.onfocus = addPhoto.onclick = showPhotoTip;
-contribute.onmouseleave = addPhoto.onblur = select('dialog').onclose = hidePhotoTip;
-select('dialog').addEventListener('pointerdown', event => {
-  if (!contribute.contains(event.target)) hidePhotoTip();
-});
-select('dialog').addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !photoTip.hidden) {
-    event.preventDefault();
-    hidePhotoTip();
+const photoDraft = select('#photo-draft');
+const photoDescription = select('#photo-description');
+const uploadLink = select('#commons-upload');
+const photoInputs = {
+  name: select('#photo-name'),
+  buildYear: select('#photo-build-year'),
+  imo: select('#photo-imo'),
+  location: select('#photo-location'),
+  year: select('#photo-year')
+};
+
+function composePhotoDescription() {
+  const name = photoInputs.name.value.trim();
+  const buildYear = photoInputs.buildYear.value.trim();
+  const imo = photoInputs.imo.value.trim();
+  const location = photoInputs.location.value.trim();
+  const year = photoInputs.year.value.trim();
+  return [
+    name && (name + (buildYear ? ' (ship, ' + buildYear + ')' : '') + (imo ? ' IMO ' + imo : '')),
+    !name && imo && 'IMO ' + imo,
+    location && 'in ' + location,
+    year
+  ].filter(Boolean).join(', ');
+}
+
+function updateUploadLink() {
+  const params = new URLSearchParams({descriptionlang: 'en', description: photoDescription.value});
+  const imo = photoInputs.imo.value.trim();
+  if (imo) params.set('categories', 'IMO ' + imo);
+  uploadLink.href = 'https://commons.wikimedia.org/wiki/Special:UploadWizard?' + params.toString().replace(/\+/g, '%20');
+}
+
+function updateGeneratedDescription() {
+  photoDescription.value = composePhotoDescription();
+  updateUploadLink();
+}
+
+async function preparePhotoDraft(ship) {
+  photoDraft.hidden = true;
+  addPhoto.setAttribute('aria-expanded', 'false');
+  for (const field of Object.values(photoInputs)) field.value = '';
+  photoInputs.name.value = ship.name;
+  photoInputs.location.value = 'Newcastle Harbour';
+  photoInputs.year.value = String(new Date().getFullYear());
+
+  const verified = await identities;
+  if (selectedShip !== ship) return;
+  let imo = ship.imo ? String(ship.imo) : '';
+  let record = imo ? verified[imo] : null;
+  if (!record) {
+    const matches = Object.entries(verified).filter(([, vessel]) =>
+      vessel.name.toLowerCase() === ship.name.toLowerCase() &&
+      vessel.type.toLowerCase() === String(ship.type || '').toLowerCase());
+    if (matches.length === 1) [imo, record] = matches[0];
   }
-});
+  let imoSuggestion = false;
+  if (!imo && window.shipComingAISIMO) {
+    imo = String(window.shipComingAISIMO(ship) || '');
+    imoSuggestion = Boolean(imo);
+  }
+  photoInputs.imo.value = imo;
+  select('#photo-imo-note').textContent = imoSuggestion ? 'AIS match · confirm this number before using it.' : '';
+  photoInputs.buildYear.value = record?.buildYear || '';
+  updateGeneratedDescription();
+}
+
+addPhoto.onclick = () => {
+  photoDraft.hidden = !photoDraft.hidden;
+  addPhoto.setAttribute('aria-expanded', String(!photoDraft.hidden));
+  if (!photoDraft.hidden) photoInputs.name.focus();
+};
+for (const field of Object.values(photoInputs)) field.addEventListener('input', updateGeneratedDescription);
+photoDescription.addEventListener('input', updateUploadLink);
 
 async function showPortrait(ship) {
   contribute.hidden = true;
@@ -95,7 +157,7 @@ let selectedShip;
 
 function details(ship) {
   selectedShip = ship;
-  hidePhotoTip();
+  preparePhotoDraft(ship);
   showPortrait(ship);
   setDirection(select('#ship-direction'), ship);
   select('#ship-name').textContent = ship.name;
