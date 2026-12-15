@@ -38,6 +38,7 @@ const addPhoto = contribute.querySelector('button');
 const photoDraft = select('#photo-draft');
 const photoDescription = select('#photo-description');
 const uploadLink = select('#commons-upload');
+const buildYearNote = select('#photo-build-year-note');
 const photoInputs = {
   name: select('#photo-name'),
   buildYear: select('#photo-build-year'),
@@ -79,6 +80,7 @@ async function preparePhotoDraft(ship) {
   photoInputs.name.value = ship.name;
   photoInputs.location.value = 'Newcastle Harbour';
   photoInputs.year.value = String(new Date().getFullYear());
+  buildYearNote.replaceChildren();
 
   const verified = await identities;
   if (selectedShip !== ship) return;
@@ -98,7 +100,31 @@ async function preparePhotoDraft(ship) {
   photoInputs.imo.value = imo;
   select('#photo-imo-note').textContent = imoSuggestion ? 'AIS match · confirm this number before using it.' : '';
   photoInputs.buildYear.value = record?.buildYear || '';
+  if (record?.buildYearSource) {
+    const source = document.createElement('a');
+    source.href = record.buildYearSource;
+    source.target = '_blank';
+    source.rel = 'noopener';
+    source.textContent = 'Open Waters AIS · Built';
+    buildYearNote.append(source);
+  }
   updateGeneratedDescription();
+
+  if (!photoInputs.buildYear.value && window.shipComingAISBuildYear) {
+    const built = await window.shipComingAISBuildYear(ship, imo);
+    if (selectedShip !== ship) return;
+    if (!photoInputs.buildYear.value && built?.year) {
+      photoInputs.buildYear.value = String(built.year);
+      buildYearNote.replaceChildren();
+      const source = document.createElement('a');
+      source.href = built.source;
+      source.target = '_blank';
+      source.rel = 'noopener';
+      source.textContent = 'Open Waters AIS · Built';
+      buildYearNote.append(source);
+      updateGeneratedDescription();
+    }
+  }
 }
 
 addPhoto.onclick = () => {

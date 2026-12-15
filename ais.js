@@ -82,6 +82,48 @@
     return {report, method};
   }
 
+  const buildYearLookups = new Map();
+  async function fetchBuildYear(ship, verifiedIMO) {
+    let report = match(ship).report;
+    if (report && verifiedIMO && report.properties.imo &&
+        String(report.properties.imo) !== String(verifiedIMO)) report = null;
+    let mmsi = report?.properties.mmsi;
+    if (!mmsi) {
+      const query = new URLSearchParams({q:ship.name, around:centre.slice().reverse().join(',')});
+      const response = await fetch('https://ais.openwaters.io/v1/vessels?'+query,
+        {signal:AbortSignal.timeout(12000)});
+      if (!response.ok) return null;
+      const {features=[]} = await response.json();
+      const expected = vesselTypes[normal(ship.type)];
+      let candidates = features.filter(({properties:p}) => {
+        if (!p || p.kind !== 'vessel' || normal(p.name) !== normal(ship.name)) return false;
+        if (verifiedIMO && p.imo && String(p.imo) !== String(verifiedIMO)) return false;
+        const type = Number(p.type);
+        return !expected || !Number.isFinite(type) ||
+          expected.includes(type >= 60 ? Math.floor(type/10)*10 : type);
+      });
+      const identities = new Set(candidates.map(({properties:p}) => String(p.mmsi)));
+      if (identities.size !== 1) return null;
+      mmsi = [...identities][0];
+    }
+    if (!mmsi) return null;
+    const response = await fetch('https://ais.openwaters.io/v1/vessels/'+encodeURIComponent(mmsi),
+      {signal:AbortSignal.timeout(12000)});
+    if (!response.ok) return null;
+    const {properties:p={}} = await response.json();
+    if (verifiedIMO && p.imo && String(p.imo) !== String(verifiedIMO)) return null;
+    const year = Number(p.particulars?.year_built);
+    if (!Number.isInteger(year) || year < 1800 || year > new Date().getFullYear()) return null;
+    const slug = normal(p.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    return {year, source:'https://openwaters.io/ais/vessels/'+mmsi+'-'+slug};
+  }
+  window.shipComingAISBuildYear = (ship, verifiedIMO='') => {
+    const key = [normal(ship.name), normal(ship.type), verifiedIMO].join('|');
+    if (!buildYearLookups.has(key))
+      buildYearLookups.set(key, fetchBuildYear(ship, verifiedIMO).catch(() => null));
+    return buildYearLookups.get(key);
+  };
+
   // The Commons draft may suggest an IMO from the same uniquely matched AIS
   // report shown on the map. Keep the suggestion separate from verified data.
   window.shipComingAISIMO = ship => {
