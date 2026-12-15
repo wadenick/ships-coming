@@ -34,20 +34,27 @@
       normal(record.name) === normal(ship.name) && normal(record.type) === normal(ship.type));
     if (!ship.imo && records.length > 1) return {reason:'Ambiguous vessel identity'};
     const imo = ship.imo || records[0]?.[0];
-    if (!imo && !trial) return {reason:'Vessel identity awaiting verification'};
-    const candidates = reports.filter(({properties:p}) => {
-      if (imo) return String(imo) === String(p.imo);
-      if (!normal(ship.name) || normal(ship.name) !== normal(p.name)) return false;
-      const code = Math.floor(p.type / 10);
-      switch (normal(ship.type)) {
-        case 'BULK CARRIER': case 'GENERAL CARGO': case 'CONTAINER SHIP': return code === 7;
-        case 'PASSENGER/CRUISE': return code === 6;
-        case 'TANKER': case 'OIL TANKER': return code === 8;
-        default: return false;
-      }
+    const now = Date.now();
+    const local = reports.filter(report => {
+      const age = now - Date.parse(report.properties.seen);
+      return age >= -30000 && age < 1800000 &&
+        distanceFromNobbys(report.geometry.coordinates) <= radiusMetres;
     });
-    if (candidates.length !== 1) return {reason: candidates.length ? 'Ambiguous AIS match' : noMatch};
-    return {report:candidates[0], method:imo ? 'IMO '+imo : 'Provisional · name + type'};
+    let candidates = imo ? local.filter(r => String(r.properties.imo) === String(imo)) : [];
+    if (!candidates.length) {
+      const name = normal(ship.name);
+      candidates = local.filter(({properties:p}) => name && normal(p.name) === name &&
+        (!imo || !Number(p.imo) || String(p.imo) === String(imo)));
+    }
+    if (!candidates.length) return {reason:noMatch};
+    const vessels = new Set(candidates.map(r => String(r.properties.mmsi)));
+    if (candidates.length > 1 && (vessels.size > 1 || !candidates[0].properties.mmsi))
+      return {reason:'Ambiguous AIS match'};
+    const report = candidates.reduce((latest, r) =>
+      Date.parse(r.properties.seen) > Date.parse(latest.properties.seen) ? r : latest);
+    const method = imo ? 'IMO '+imo : Number(report.properties.imo) ?
+      'Name match · AIS IMO '+report.properties.imo : 'Name match';
+    return {report, method};
   }
 
   // OSM breakwater footprints 577454985 (Nobbys) and 577454986 (Stockton), in local metres.
@@ -264,7 +271,7 @@
           g.coordinates.length===2 && g.coordinates.every(Number.isFinite));
         status='';
       } catch (err) {
-        reports=[]; status='AIS unavailable'; console.warn(err);
+        status='AIS unavailable'; console.warn(err);
       }
       update();
     }
