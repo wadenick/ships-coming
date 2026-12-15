@@ -166,6 +166,52 @@
     chart.setAttribute('aria-label',label+' · Open harbour in OpenStreetMap');
   }
 
+  const lastReports = new Map();
+  const reportDate = new Intl.DateTimeFormat('en-AU', {
+    timeZone:'Australia/Sydney', dateStyle:'medium', timeStyle:'short'
+  });
+  const vesselTypes = {
+    TUG:[52], 'BULK CARRIER':[70], 'GENERAL CARGO SHIP':[70], 'GENERAL CARGO':[70],
+    'CONTAINER SHIP':[70], TANKER:[80], 'OIL TANKER':[80], 'PASSENGER/CRUISE':[60]
+  };
+
+  function previousReport(ship) {
+    const name = normal(ship.name);
+    const key = [name, ship.type, ship.imo].join('|');
+    let entry = lastReports.get(key);
+    if (entry && Date.now() < entry.expires) return entry;
+    entry = {expires:Date.now()+60000, message:'Checking last reported position…'};
+    lastReports.set(key,entry);
+    const query = new URLSearchParams({q:name, around:centre.slice().reverse().join(','), max_age:'all'});
+    fetch('https://ais.openwaters.io/v1/vessels?'+query, {signal:AbortSignal.timeout(12000)})
+      .then(response => {
+        if (!response.ok) throw Error('AIS '+response.status);
+        return response.json();
+      }).then(({features}) => {
+        const candidates = features.filter(({properties:p, geometry:g}) => {
+          if (!p || p.kind!=='vessel' || normal(p.name)!==name ||
+              !Object.hasOwn(sources,sourceGroup(p.source)) || g?.type!=='Point' ||
+              g.coordinates.length!==2 || !g.coordinates.every(Number.isFinite) ||
+              !Number.isFinite(Date.parse(p.seen))) return false;
+          if (ship.imo) return String(p.imo)===String(ship.imo);
+          const type = Number(p.type);
+          const expected = vesselTypes[normal(ship.type)];
+          return !expected || expected.includes(type >= 60 ? Math.floor(type/10)*10 : type);
+        });
+        const identities = new Set(candidates.map(f=>f.properties.mmsi));
+        if (identities.size===1 && candidates[0].properties.mmsi) {
+          entry.report = candidates.reduce((a,b)=>Date.parse(a.properties.seen)>=Date.parse(b.properties.seen)?a:b);
+          const miles = distanceFromNobbys(entry.report.geometry.coordinates)/1852;
+          entry.message = 'Last reported '+miles.toFixed(1)+' nmi from Nobbys · '+
+            reportDate.format(Date.parse(entry.report.properties.seen))+' Newcastle time';
+        } else {
+          entry.message = candidates.length ? 'Last reported identity is ambiguous' : 'No identifiable last report';
+        }
+      }).catch(()=>{ entry.message='Last reported position unavailable'; })
+      .finally(()=>{ if (dialog.open && selectedShip===ship) update(); });
+    return entry;
+  }
+
   function paint({chart,caption},ship) {
     if (!water) return;
     const {report,method,reason} = match(ship);
@@ -183,8 +229,16 @@
     const line = document.createElement('div');
     line.className='telemetry';
     caption.replaceChildren(line);
+    const history = message && ship && chart===views[1].chart && reason!=='Ambiguous vessel identity'
+      ? previousReport(ship) : null;
     if (message) {
       line.textContent=message;
+      if (history) {
+        const detail = document.createElement('div');
+        detail.className='ais-match';
+        detail.textContent=history.message;
+        caption.append(detail);
+      }
       draw(chart,null,null,'#e1e5dc',message);
     } else {
       const hdg = validHeading(p.heading) ? String(p.heading).padStart(3,'0')+'°' : '—';
@@ -203,8 +257,9 @@
     const credit = document.createElement('div');
     credit.className='credits';
     const links = [['Open Waters AIS','https://openwaters.io/ais/']];
-    if (!message) {
-      const group = sourceGroup(p.source);
+    const credited = message ? history?.report?.properties : p;
+    if (credited) {
+      const group = sourceGroup(credited.source);
       links.push(sources[group]);
       if (group==='station') links.push(['ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/']);
     }
