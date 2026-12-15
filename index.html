@@ -53,7 +53,12 @@ main { padding-block: 36px 24px; }
 .stockton { left: 3%; top: 14%; }
 .nobbys { left: 31%; top: 65%; }
 .north { right: 4%; top: 5%; }
-.tracker figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-top: 5px; color: var(--dim); font-size: .65rem; }
+.tracker figcaption { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 8px; margin-top: 5px; color: var(--dim); font-size: .65rem; }
+.map-sources { display: contents; }
+.map-sources-toggle { color: inherit; text-decoration: underline; text-underline-offset: .15em; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.map-sources-toggle:hover, .map-sources-toggle:focus-visible { color: var(--ink); }
+.map-source-list { flex-basis: 100%; line-height: 1.6; }
+.map-source-list a { white-space: nowrap; }
 @media (max-width: 740px) {
   .hero { grid-template-columns: 1fr; gap: 10px; }
   .tracker { width: min(100%, 420px); }
@@ -160,7 +165,7 @@ dd { margin: 0; }
   .brand .subtitle { display: block; }
 }
 </style>
-<link rel="stylesheet" href="ais.css">
+<link rel="stylesheet" href="ais.css?v=sources-alignment">
 </head>
 <body>
 <header>
@@ -201,7 +206,10 @@ dd { margin: 0; }
       </a>
       <figcaption>
         <span>Harbour entrance</span>
-        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+        <span class="map-sources">
+          <button class="map-sources-toggle" type="button" aria-expanded="false">Sources</button>
+          <span class="map-source-list" hidden><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></span>
+        </span>
       </figcaption>
     </figure>
   </section>
@@ -293,6 +301,6 @@ dd { margin: 0; }
 </dialog>
 <script src="ship-art.js"></script>
 <script src="app.js?v=ais"></script>
-<script src="ais.js?v=last-report-link"></script>
+<script src="ais.js?v=sources-disclosure"></script>
 </body>
 </html>

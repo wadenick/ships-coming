@@ -11,11 +11,14 @@
 }
 .fix::after { content:""; display:block; position:absolute; inset:3px; background:currentColor; clip-path:polygon(50% 0,95% 95%,50% 74%,5% 95%); }
 .fix.point::after { inset:6px; clip-path:none; }
-.tracker .telemetry { width:100%; display:flex; justify-content:space-between; flex-wrap:wrap; gap:2px 6px; font-size:.75rem; color:var(--ink); }
+.tracker .telemetry { grid-column:1 / -1; width:100%; display:flex; justify-content:space-between; flex-wrap:wrap; gap:2px 6px; font-size:.75rem; color:var(--ink); }
+.tracker .ais-match { grid-column:1; min-width:0; overflow-wrap:anywhere; color:var(--dim); font-size:.68rem; }
+.tracker .map-sources { display:contents; }
+.tracker .map-sources-toggle { grid-column:2; justify-self:end; align-self:start; white-space:nowrap; }
+.tracker .map-source-list { grid-column:1 / -1; min-width:0; line-height:1.6; }
 .tracker .credits { width:100%; line-height:1.6; }
 .tracker .credits a { white-space:nowrap; }
 .tracker .aged { color:#ffce88; }
-.tracker .ais-match { color:var(--dim); font-size:.68rem; }
 .previous { border-bottom: 1px solid var(--line); }
 .previous summary {
   cursor:pointer; display:grid; align-items:center;

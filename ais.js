@@ -28,6 +28,31 @@
     return {chart:figure.querySelector('.chart'), caption:figure.querySelector('figcaption')};
   });
 
+  function sourceDisclosure(caption) {
+    let disclosure = caption.querySelector('.map-sources');
+    if (!disclosure) {
+      disclosure = document.createElement('span');
+      disclosure.className = 'map-sources';
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'map-sources-toggle';
+      toggle.textContent = 'Sources';
+      toggle.setAttribute('aria-expanded', 'false');
+      const list = document.createElement('span');
+      list.className = 'map-source-list';
+      list.hidden = true;
+      disclosure.append(toggle, list);
+    }
+    const toggle = disclosure.querySelector('.map-sources-toggle');
+    const list = disclosure.querySelector('.map-source-list');
+    toggle.onclick = () => {
+      list.hidden = !list.hidden;
+      toggle.setAttribute('aria-expanded', String(!list.hidden));
+    };
+    return {disclosure, list};
+  }
+  views.forEach(({caption}) => sourceDisclosure(caption));
+
   function match(ship) {
     if (!ship) return {};
     const records = reviewed.filter(([, record]) =>
@@ -221,6 +246,7 @@
 
   function paint({chart,caption},ship) {
     if (!water) return;
+    const {disclosure, list} = sourceDisclosure(caption);
     const {report,method,reason} = match(ship);
     const p = report?.properties;
     const age = p ? Math.floor((Date.now()-Date.parse(p.seen))/1000) : NaN;
@@ -281,7 +307,8 @@
       if(i) credit.append(' · ');
       credit.append(captionLink(text,url));
     });
-    caption.append(credit);
+    list.replaceChildren(credit);
+    caption.append(disclosure);
   }
 
   const previous = document.createElement('details');
