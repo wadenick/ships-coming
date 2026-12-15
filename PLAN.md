@@ -156,3 +156,25 @@ photographed as Q Sue. Confirm the same hull by IMO and ignore differences
 in capitalisation or spacing. Keep the historical photo and its credit visible
 during review. Once a current-name photo is approved, prefer it and hide the
 prompt. Keep the historical record and attribution in the library.
+
+## Photo upload design — prefilled vessel description
+
+Extend the visitor-photo flow in issue #2. From an eligible ship card, **Add your photo** opens a draft for the selected vessel. Show the proposed description alongside editable fields, followed by **Continue to Wikimedia Commons**. Keep the draft tied to that card while AIS and the schedule refresh.
+
+Use the following English description format:
+
+`ship <name> (ship, <build year>) IMO <number>, in <location>, <photo year>`
+
+| Field | Prefill and editing behaviour |
+|---|---|
+| Name | Start with the scheduled vessel name, preserving spelling and case. Let the photographer correct the name shown at the time of the photograph. |
+| IMO | Use the verified schedule or registry IMO. If only a uniquely matched AIS report supplies an IMO, show it as a suggestion for confirmation. Omit the IMO clause for a missing or conflicting identifier. |
+| Build year | Add an optional build year and source to the reviewed vessel record keyed by IMO. The app’s AIS reports do not supply this field. Omit the whole parenthesis when unknown. |
+| Location | Suggest “Newcastle Harbour” for a harbour sighting and ask where the vessel was photographed. Keep this editable for offshore and historical photos. A vessel’s latest fix can be hours or days removed from the photograph. |
+| Photo year | Use the photographer-confirmed capture date or year. If a photo is previewed locally, suggest its camera capture date when available. An older photo keeps its original year. |
+
+Generate the description from confirmed values, joining only populated clauses. For example, a photo of Sarah taken in Newcastle Harbour in 2026 with no reviewed build year reads `ship Sarah IMO 9841172, in Newcastle Harbour, 2026`. Allow free-text edits before handoff and provide a **Copy description** action.
+
+Build a Commons Upload Wizard URL using `URLSearchParams` with `descriptionlang=en` and the edited text in `description`. Send only that text and language. The photographer selects the original file on Commons, confirms authorship and licence, and publishes. A local file preview cannot transfer the file through this link. Use the existing Commons file-link review flow after publication. [Commons field-prefilling documentation](https://commons.wikimedia.org/wiki/Commons:Upload_Wizard/Fields_prefilling)
+
+Before release, open the wizard with a complete draft, a ship missing both IMO and build year, and a historical photo. Verify that apostrophes, ampersands and accented names survive the handoff, that switching cards starts the correct vessel’s draft, and that the wizard receives the photographer’s final edits.
