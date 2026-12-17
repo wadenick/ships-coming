@@ -2,16 +2,23 @@
 (() => {
   const trial = location.origin === 'http://127.0.0.1:8799';
   const centre = [151.797238, -32.918641];
-  const radiusMetres = 20 * 1852;
+  const radiusNmi = 50;
+  const radiusMetres = radiusNmi * 1852;
   // The box encloses the circle; its corners are filtered by great-circle distance.
-  const noMatch = 'No matching AIS report within 20 nmi in the last 30 minutes';
+  const noMatch = `No matching AIS report within ${radiusNmi} nmi in the last 30 minutes`;
   function distanceFromNobbys([lon,lat]) {
     const rad = Math.PI / 180;
     const a = Math.sin((lat-centre[1])*rad/2)**2 +
       Math.cos(lat*rad)*Math.cos(centre[1]*rad)*Math.sin((lon-centre[0])*rad/2)**2;
     return 12742000*Math.asin(Math.sqrt(a));
   }
-  const endpoint = 'https://ais.openwaters.io/v1/vessels?bbox=-33.253,151.398,-32.584,152.197&max_age=30m';
+  const angularRadius = radiusMetres / 6371000;
+  const latitudeDelta = angularRadius * 180 / Math.PI;
+  const longitudeDelta = Math.asin(Math.sin(angularRadius) / Math.cos(centre[1]*Math.PI/180)) * 180 / Math.PI;
+  const bbox = [centre[1]-latitudeDelta, centre[0]-longitudeDelta,
+    centre[1]+latitudeDelta, centre[0]+longitudeDelta].map((v,i) =>
+      (i<2 ? Math.floor(v*1e6) : Math.ceil(v*1e6))/1e6).join(',');
+  const endpoint = 'https://ais.openwaters.io/v1/vessels?'+new URLSearchParams({bbox, max_age:'30m'});
   const sources = {
     aishub: ['AISHub contributors', 'https://www.aishub.net/'],
 
@@ -102,9 +109,17 @@
         return !expected || !Number.isFinite(type) ||
           expected.includes(type >= 60 ? Math.floor(type/10)*10 : type);
       });
-      const identities = new Set(candidates.map(({properties:p}) => String(p.mmsi)));
-      if (identities.size !== 1) return null;
-      mmsi = [...identities][0];
+      // A hull can change flag and MMSI. Prefer the latest report when
+      // multiple records explicitly agree with the verified IMO.
+      const sameHull = verifiedIMO && candidates.filter(({properties:p}) =>
+        String(p.imo) === String(verifiedIMO) && p.mmsi);
+      if (sameHull && sameHull.length) {
+        mmsi = sameHull.reduce((a,b) => Date.parse(a.properties.seen) >= Date.parse(b.properties.seen) ? a : b).properties.mmsi;
+      } else {
+        const identities = new Set(candidates.map(({properties:p}) => String(p.mmsi)));
+        if (identities.size !== 1) return null;
+        mmsi = [...identities][0];
+      }
     }
     if (!mmsi) return null;
     const response = await fetch('https://ais.openwaters.io/v1/vessels/'+encodeURIComponent(mmsi),

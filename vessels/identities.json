@@ -1,4 +1,11 @@
 {
+  "9929041": {
+    "name": "Richland Beijing",
+    "source": "https://www.dco.uscg.mil/Portals/0/DCO%20Documents/5p/CG-5PC/CG-CVC/CVC2/psc/safety/qualship/List_of_Qualified_Vessels92025.pdf#page=109",
+    "buildYear": 2022,
+    "buildYearSource": "https://www.marinetraffic.org/ship-owner-manager-ism-data/RICHLAND-BEIJING/9929041/311002402",
+    "type": "Bulk Carrier"
+  },
   "1031812": {
     "name": "Brave Pioneer",
     "source": "https://www.classnk.or.jp/register/regships/one_dsp.aspx?imo=1031812",

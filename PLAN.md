@@ -69,7 +69,7 @@ GitHub Pages excludes the preview server. The browser reads the published schedu
 and requests an anonymous [Open Waters snapshot](https://openwaters.io/api/ais/)
 once per minute while visible. No raw AIS files or tokens are stored.
 
-- On all maps, plot reports within 20 nautical miles (37.04 km) of Nobbys. Use a unique reviewed
+- On all maps, plot reports within 50 nautical miles (92.6 km) of Nobbys. Use a unique reviewed
   name/type record to obtain the IMO when the schedule omits it. Do not fall
   back from a conflicting IMO. Public maps require a matching IMO from the
   schedule or vessels/identities.json. Each schedule refresh embeds reviewed
