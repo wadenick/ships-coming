@@ -4,8 +4,10 @@
   const centre = [151.797238, -32.918641];
   const radiusNmi = 50;
   const radiusMetres = radiusNmi * 1852;
+  const reportWindowMinutes = 60;
+  const reportWindowMs = reportWindowMinutes * 60 * 1000;
   // The box encloses the circle; its corners are filtered by great-circle distance.
-  const noMatch = `No matching AIS report within ${radiusNmi} nmi in the last 30 minutes`;
+  const noMatch = `No matching AIS report within ${radiusNmi} nmi in the last ${reportWindowMinutes} minutes`;
   function distanceFromNobbys([lon,lat]) {
     const rad = Math.PI / 180;
     const a = Math.sin((lat-centre[1])*rad/2)**2 +
@@ -18,7 +20,7 @@
   const bbox = [centre[1]-latitudeDelta, centre[0]-longitudeDelta,
     centre[1]+latitudeDelta, centre[0]+longitudeDelta].map((v,i) =>
       (i<2 ? Math.floor(v*1e6) : Math.ceil(v*1e6))/1e6).join(',');
-  const endpoint = 'https://ais.openwaters.io/v1/vessels?'+new URLSearchParams({bbox, max_age:'30m'});
+  const endpoint = 'https://ais.openwaters.io/v1/vessels?'+new URLSearchParams({bbox, max_age:`${reportWindowMinutes}m`});
   const sources = {
     aishub: ['AISHub contributors', 'https://www.aishub.net/'],
 
@@ -69,7 +71,7 @@
     const now = Date.now();
     const local = reports.filter(report => {
       const age = now - Date.parse(report.properties.seen);
-      return age >= -30000 && age < 1800000 &&
+      return age >= -30000 && age < reportWindowMs &&
         distanceFromNobbys(report.geometry.coordinates) <= radiusMetres;
     });
     let candidates = imo ? local.filter(r => String(r.properties.imo) === String(imo)) : [];
@@ -312,7 +314,7 @@
     const position = report && metres(report.geometry.coordinates);
     let message = status || reason || 'Harbour entrance';
     if (p) {
-      if (!(age>=-30 && age<1800)) message='No recent AIS report';
+      if (!(age>=-30 && age<reportWindowMinutes*60)) message='No recent AIS report';
       else if (distanceFromNobbys(report.geometry.coordinates)>radiusMetres) message=noMatch;
       else message='';
     }

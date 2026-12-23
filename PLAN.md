@@ -85,7 +85,7 @@ once per minute while visible. No raw AIS files or tokens are stored.
   The collapsed panel shows a planned time, never a confirmed passage.
 - Show speed over ground in knots, true heading, source and observation time.
   Use a point for missing heading. Mark reports stale at five minutes and
-  clear them at 30 minutes. The schedule works independently of AIS.
+  clear them at 60 minutes. The schedule works independently of AIS.
 - The pixel map uses water polygons in local metres east and south of
   Nobbys (-32.918641, 151.797238). The water layer in `water.json`
   comes from [OpenFreeMap](https://openfreemap.org/) zooms 12 (harbour) and 9 (offshore), build
