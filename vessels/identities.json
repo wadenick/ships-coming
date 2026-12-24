@@ -1,4 +1,11 @@
 {
+  "9908205": {
+    "name": "Kurotakisan Maru III",
+    "type": "Bulk Carrier",
+    "source": "https://www.classnk.or.jp/register/regships/one_dsp.aspx?imo=9908205",
+    "buildYear": 2021,
+    "buildYearSource": "https://www.jsea.or.jp/wp_2022/wp-content/themes/nihon_senpaku/img/publications/sameij_2024/by-ship-type/Bulk%20Carriers%20Post-panamax.pdf#page=3"
+  },
   "9929041": {
     "name": "Richland Beijing",
     "source": "https://www.dco.uscg.mil/Portals/0/DCO%20Documents/5p/CG-5PC/CG-CVC/CVC2/psc/safety/qualship/List_of_Qualified_Vessels92025.pdf#page=109",

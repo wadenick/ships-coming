@@ -77,6 +77,9 @@ once per minute while visible. No raw AIS files or tokens are stored.
   and the workflow summary. Review that queue against ship registers and add
   the IMO, scheduled name, type and source to the identity registry. Only the local
   trial allows provisional name and class matches.
+  AIS matching also accepts a final Roman numeral written as an Arabic numeral,
+  such as III and 3. Keep the original schedule name for display and reject
+  conflicting IMOs or unresolved matches across multiple vessels.
   Public maps display credited AISHub, AISstream and volunteer reports directly from
   Open Waters. Suppress ambiguous matches.
 - Each authorised deployment carries one previous scheduled call from the

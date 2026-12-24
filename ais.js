@@ -31,6 +31,14 @@
   const sourceGroup = id => /^station:ed25519:[A-Za-z0-9_-]{43}$/.test(id) ? 'station' : id;
   const metres = ([lon, lat]) => [(lon-centre[0])*93450, (centre[1]-lat)*111200];
   const normal = s => String(s || '').trim().toUpperCase().replace(/\s+/g,' ');
+  // AIS may use Arabic numerals where the schedule uses Roman numerals.
+  const romanNumbers = {II:2, III:3, IV:4, V:5, VI:6, VII:7, VIII:8, IX:9, X:10};
+  const vesselName = s => normal(s).replace(/ (II|III|IV|V|VI|VII|VIII|IX|X)$/, (_, n) => ' '+romanNumbers[n]);
+  function reviewedIMO(ship) {
+    const records = reviewed.filter(([, record]) =>
+      vesselName(record.name) === vesselName(ship.name) && normal(record.type) === normal(ship.type));
+    return {records, imo:ship.imo || (records.length === 1 ? records[0][0] : '')};
+  }
   const validHeading = h => Number.isInteger(h) && h >= 0 && h < 360;
   let reports = [], status = 'Checking AIS…', water, reviewed = [];
   const views = [...document.querySelectorAll('.tracker')].map(figure => {
@@ -64,10 +72,8 @@
 
   function match(ship) {
     if (!ship) return {};
-    const records = reviewed.filter(([, record]) =>
-      normal(record.name) === normal(ship.name) && normal(record.type) === normal(ship.type));
+    const {records, imo} = reviewedIMO(ship);
     if (!ship.imo && records.length > 1) return {reason:'Ambiguous vessel identity'};
-    const imo = ship.imo || records[0]?.[0];
     const now = Date.now();
     const local = reports.filter(report => {
       const age = now - Date.parse(report.properties.seen);
@@ -76,13 +82,14 @@
     });
     let candidates = imo ? local.filter(r => String(r.properties.imo) === String(imo)) : [];
     if (!candidates.length) {
-      const name = normal(ship.name);
-      candidates = local.filter(({properties:p}) => name && normal(p.name) === name &&
+      const name = vesselName(ship.name);
+      candidates = local.filter(({properties:p}) => name && vesselName(p.name) === name &&
         (!imo || !Number(p.imo) || String(p.imo) === String(imo)));
     }
     if (!candidates.length) return {reason:noMatch};
     const vessels = new Set(candidates.map(r => String(r.properties.mmsi)));
-    if (candidates.length > 1 && (vessels.size > 1 || !candidates[0].properties.mmsi))
+    const sameVerifiedHull = imo && candidates.every(r => String(r.properties.imo) === String(imo));
+    if (candidates.length > 1 && !sameVerifiedHull && (vessels.size > 1 || !candidates[0].properties.mmsi))
       return {reason:'Ambiguous AIS match'};
     const report = candidates.reduce((latest, r) =>
       Date.parse(r.properties.seen) > Date.parse(latest.properties.seen) ? r : latest);
@@ -105,7 +112,7 @@
       const {features=[]} = await response.json();
       const expected = vesselTypes[normal(ship.type)];
       let candidates = features.filter(({properties:p}) => {
-        if (!p || p.kind !== 'vessel' || normal(p.name) !== normal(ship.name)) return false;
+        if (!p || p.kind !== 'vessel' || vesselName(p.name) !== vesselName(ship.name)) return false;
         if (verifiedIMO && p.imo && String(p.imo) !== String(verifiedIMO)) return false;
         const type = Number(p.type);
         return !expected || !Number.isFinite(type) ||
@@ -268,29 +275,34 @@
 
   function previousReport(ship) {
     const name = normal(ship.name);
-    const key = [name, ship.type, ship.imo].join('|');
+    const {imo} = reviewedIMO(ship);
+    const key = [name, ship.type, imo].join('|');
     let entry = lastReports.get(key);
     if (entry && Date.now() < entry.expires) return entry;
     entry = {expires:Date.now()+60000, message:'Checking last reported position…'};
     lastReports.set(key,entry);
-    const query = new URLSearchParams({q:name, around:centre.slice().reverse().join(','), max_age:'all'});
+    // Search the shared name without a final number, then compare locally.
+    const searchName = vesselName(name).replace(/ \d+$/, '');
+    const query = new URLSearchParams({q:searchName, around:centre.slice().reverse().join(','), max_age:'all'});
     fetch('https://ais.openwaters.io/v1/vessels?'+query, {signal:AbortSignal.timeout(12000)})
       .then(response => {
         if (!response.ok) throw Error('AIS '+response.status);
         return response.json();
       }).then(({features}) => {
         const candidates = features.filter(({properties:p, geometry:g}) => {
-          if (!p || p.kind!=='vessel' || normal(p.name)!==name ||
+          if (!p || p.kind!=='vessel' ||
               !Object.hasOwn(sources,sourceGroup(p.source)) || g?.type!=='Point' ||
               g.coordinates.length!==2 || !g.coordinates.every(Number.isFinite) ||
               !Number.isFinite(Date.parse(p.seen))) return false;
-          if (ship.imo) return String(p.imo)===String(ship.imo);
+          if (imo && p.imo) return String(p.imo)===String(imo);
+          if (vesselName(p.name)!==vesselName(name)) return false;
           const type = Number(p.type);
           const expected = vesselTypes[normal(ship.type)];
           return !expected || expected.includes(type >= 60 ? Math.floor(type/10)*10 : type);
         });
         const identities = new Set(candidates.map(f=>f.properties.mmsi));
-        if (identities.size===1 && candidates[0].properties.mmsi) {
+        const sameVerifiedHull = imo && candidates.length && candidates.every(f => String(f.properties.imo)===String(imo));
+        if ((identities.size===1 || sameVerifiedHull) && candidates[0]?.properties.mmsi) {
           entry.report = candidates.reduce((a,b)=>Date.parse(a.properties.seen)>=Date.parse(b.properties.seen)?a:b);
           const miles = distanceFromNobbys(entry.report.geometry.coordinates)/1852;
           entry.message = 'Last reported '+miles.toFixed(1)+' nmi from Nobbys · '+
