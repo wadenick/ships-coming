@@ -76,6 +76,10 @@ button:hover, a:hover { color: var(--accent); }
 .filters button { min-height: 40px; padding: 0 8px; color: var(--dim); font-size: .8rem; }
 .filters button[aria-pressed=true] { color: var(--accent); text-decoration: underline; text-underline-offset: 5px; }
 .movements { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.pagination p { margin: 0; color: var(--dim); font-size: .82rem; }
+.pagination button { min-height: 40px; padding: 0 10px; }
+.pagination button:disabled { opacity: .45; }
 .columns, .row {
   display: grid;
   grid-template-columns: 64px 54px 120px 1.2fr 1fr 1.25fr;
@@ -227,6 +231,11 @@ dd { margin: 0; }
       <span>Vessel</span><span>Vessel type</span><span>Origin / Destination</span>
     </div>
     <ul class="movements" aria-label="Vessel movements"></ul>
+    <nav id="pagination" class="pagination" aria-label="Movement pages" hidden>
+      <button id="previous-page" type="button">Previous</button>
+      <p id="page-label" aria-live="polite"></p>
+      <button id="next-page" type="button">Next</button>
+    </nav>
     <p id="empty" class="subtle" hidden>No matching movements.</p>
   </section>
   <p id="status" class="subtle" role="status">Checking the schedule…</p>
@@ -299,7 +308,7 @@ dd { margin: 0; }
   </dl>
 </dialog>
 <script src="ship-art.js"></script>
-<script src="app.js?v=photo-build-year"></script>
+<script src="app.js?v=30-movement-pages"></script>
 <script src="ais.js?v=ais-name-numerals"></script>
 </body>
 </html>

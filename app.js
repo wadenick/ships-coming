@@ -8,6 +8,9 @@ const filters = document.querySelectorAll('[data-filter]');
 const list = select('.movements');
 select('.ship-media').append(select('.hero .tracker').cloneNode(true));
 let filter = 'all';
+let listPage = 0;
+const pageSize = 10;
+const listLimit = 30;
 let schedule;
 let upcoming = [];
 
@@ -237,15 +240,27 @@ function row(ship, index, ships) {
 }
 
 function renderRows() {
-  const matches = upcoming.slice(1).filter(ship => filter === 'all' || ship.direction === filter);
-  visibleShips = matches.slice(0, 10);
+  const matches = upcoming.slice(1, listLimit + 1).filter(ship => filter === 'all' || ship.direction === filter);
+  const pageCount = Math.ceil(matches.length / pageSize);
+  listPage = Math.min(listPage, Math.max(0, pageCount - 1));
+  const start = listPage * pageSize;
+  visibleShips = matches.slice(start, start + pageSize);
   list.replaceChildren(...visibleShips.map(row));
   select('#empty').hidden = matches.length > 0;
+  const pagination = select('#pagination');
+  pagination.hidden = matches.length <= pageSize;
+  select('#page-label').textContent = `${start + 1}–${Math.min(start + pageSize, matches.length)} of ${matches.length} movements`;
+  select('#previous-page').disabled = listPage === 0;
+  select('#next-page').disabled = listPage >= pageCount - 1;
 }
+
+select('#previous-page').onclick = () => { listPage--; renderRows(); };
+select('#next-page').onclick = () => { listPage++; renderRows(); };
 
 for (const button of filters) {
   button.onclick = () => {
     filter = button.dataset.filter;
+    listPage = 0;
     for (const option of filters) option.setAttribute('aria-pressed', String(option === button));
     renderRows();
   };
