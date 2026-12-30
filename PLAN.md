@@ -23,39 +23,66 @@ Keep photo review separate. If an upstream fetch fails, preserve the last
 successful deployment. To pause recovery, set this project to observe in
 the watchdog configuration and deploy it. Each project has independent state.
 
-## Next — ship photographs and fallback art
+## Next — dynamic Commons photos by IMO
 
-Look up each new vessel once by verified IMO and reuse the result on repeat
-visits. Search current and former names. Within each source prefer the current
-name, and caption historical photos “Photographed as …” with the date when known.
+Use Wikimedia Commons as the live photo source. Do not create a growing local
+photo database or copy Commons images into the Pages build. Keep the vessel-type
+illustration as the fallback.
 
-Use the first available option in this order, advancing on load failure:
+1. Use the vessel's IMO from the schedule or the existing reviewed identity
+   registry when available. An IMO is the strongest match, but lack of an IMO
+   should not hide a clearly identified Commons photo.
+2. When the details card opens, query the Commons MediaWiki Action API for files
+   in `Category:IMO_<IMO>` and search file namespace for the exact IMO. If no IMO
+   is available, search for the exact vessel name. Require identity evidence
+   before accepting a hit: for IMO searches, the exact IMO in a Commons IMO
+   category or description, or both the exact IMO and vessel name in the file
+   title; for name searches, the exact name plus ship context from the title,
+   description, or categories. Leave ambiguous results out. Use anonymous CORS
+   (`origin=*`), `generator=categorymembers` and `generator=search`, and
+   `imageinfo` for thumbnail URLs and machine-readable file metadata. Follow
+   continuation for both queries, deduplicate by Commons file title, and cache
+   the in-flight lookup and result in memory by IMO or normalized vessel name.
+   See
+   the
+   [category members API](https://www.mediawiki.org/wiki/API:Categorymembers),
+   [image info API](https://www.mediawiki.org/wiki/Prop%3Dimageinfo), and
+   [Commons machine-readable data](https://commons.wikimedia.org/wiki/Commons:Machine-readable_data).
+3. Show the returned photos as a small, keyboard-accessible gallery with a count
+   and previous/next controls. Load Commons thumbnails when the card opens and
+   link each image to its Commons file page. Prefer the current vessel name in
+   gallery descriptions, while retaining the photographed-as name and date when
+   known.
+4. For each photo, show the author or credit, a link to its Commons file page,
+   and its license name and license link. Use the API's `Artist`, `Credit`,
+   `LicenseShortName`, `LicenseUrl`, date, and thumbnail fields where present.
+   Treat API metadata as untrusted text and render it safely. If a credit or
+   license field is absent, keep the Commons file-page link visible so visitors
+   can inspect the source metadata there.
+5. Show **Add your photo** only after a successful IMO or name lookup finds no
+   eligible photos. If Commons is unavailable or a thumbnail fails, keep the
+   illustration and offer retry without claiming that no photos exist. Label
+   each gallery photo as matched by IMO or vessel name.
+6. Check that the current Grand Princess and Golden Sue images are returned by
+   their IMO categories. Keep any that are not yet discoverable as a temporary
+   fallback, then remove the local JPEGs and photo-index records once Commons
+   lookup covers them. The long-term display path must not depend on that index.
 
-1. Search [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia).
-   Verify the hull and the individual file's reuse terms before committing a
-   web-sized copy and its credit record together. Include the photo in the Pages
-   build. Record changes and honour any share-alike conditions. Skip uncertain files.
-2. Use a provider-approved remote embed when both the photographer's rights
-   and hosting terms allow public display. Store only metadata for this tier
-   and load the image when the card opens. Keep credentials out of the browser.
-3. Original pixel art labelled as an illustration of the vessel type.
+Acceptance checks include Darya Ma (IMO 9591674) and Scrub Island (IMO 9748083),
+both of which have multiple relevant Commons images across category and search
+results, plus a name-only lookup for a vessel without a usable IMO. Also check
+Grand Princess, Golden Sue, a vessel with no Commons photos, a Commons API
+failure, a broken thumbnail, and switching quickly between vessel cards. Verify
+that the gallery does not keep showing the previous vessel and that every
+displayed image retains its own credit and license.
+Commons says media files have individual licenses and recommends linking to the
+Commons file page or license deed when reusing them.
+[Commons reuse guidance](https://commons.wikimedia.org/wiki/Commons:Reuse)
 
-Keep a visible photographer credit, source link and applicable licence link
-beside each photo. Reset the image and credit when switching vessels.
-Treat uncertain identities as missing matches. Keep the schedule and details
-usable if a provider is unavailable.
-
-A first pass over 11 scheduled ships found two credible Commons matches.
-Grand Princess has a [credited CC BY-SA photo](https://commons.wikimedia.org/wiki/File:Grand_Princess_%28ship%2C_1998%29_IMO_9104005%2C_in_Split%2C_2011-10-13.jpg)
-and Golden Sue appears under its former name [Q Sue](https://commons.wikimedia.org/?curid=53989241) (IMO 9678472).
-The Pacific Opal tanker is a false match for the scheduled bulk carrier.
-
-- Index by IMO and record aliases, local path or embed URL, source page, photographer,
-  licence, photo date and any required attribution or modification notes.
-- Check for photographer-approved embeds and
-  [Open Vessel Photos](https://openvesselphotos.org/docs) when MMSI is known.
-  Trial [MarineTraffic](https://servicedocs.marinetraffic.com/tag/Vessel-Information/)
-  only after checking public display and embedding rights, pricing and coverage.
+Darya Ma and Scrub Island are regression examples for the general conditions
+“an IMO identifies multiple relevant photos” and “a clear vessel-name match can
+find photos when IMO is unavailable.” The implementation and tests must use
+generic identity evidence and contain no vessel-name or IMO special cases.
 
 ## AIS trial — Open Waters first, Raspberry Pi later
 
@@ -133,9 +160,9 @@ ships approaching or leaving Newcastle Harbour.
 
 [Issue #2](https://github.com/wadenick/ships-coming/issues/2)
 
-The “Add your photo” tooltip is a preview only. It collects no files or personal data.
-Show it only when there is no unique, verified photo match. A failed image
-download does not mean a verified photo is missing.
+The “Add your photo” flow is offered after a successful Commons search by
+verified IMO returns no eligible photos. An API or image-loading failure does
+not mean a verified photo is missing.
 
 1. Let visitors take a photo or choose one they took of the ship passing Newcastle Harbour.
    Preview the image and confirm the vessel, date and photographer credit. Suggest
@@ -146,19 +173,21 @@ download does not mean a verified photo is missing.
    Commons-compatible free licence. Leave sign-in, licence selection and final
    publication with the photographer on Commons.
 3. Let visitors submit the resulting Commons file link for review. Verify the
-   vessel, source, rights and attribution before adding it to the existing photo
-   library. Keep the current image or illustration during review and on cancellation.
+   vessel, source, rights and attribution. Once the image is in the vessel's IMO
+   category, it should appear through the live Commons lookup without adding a
+   local photo record. Keep the illustration available during review and on
+   cancellation.
 
 ## Future — recent photos for renamed ships
 
 [Issue #3](https://github.com/wadenick/ships-coming/issues/3)
 
-Once visitor uploads are available, offer “Add a recent photo” when the only
-verified photo shows the vessel under a former name, such as Golden Sue
-photographed as Q Sue. Confirm the same hull by IMO and ignore differences
-in capitalisation or spacing. Keep the historical photo and its credit visible
-during review. Once a current-name photo is approved, prefer it and hide the
-prompt. Keep the historical record and attribution in the library.
+Once visitor uploads are available, offer “Add a recent photo” when Commons
+results only show the vessel under a former name, such as Golden Sue
+photographed as Q Sue. Confirm the same hull by IMO and ignore differences in
+capitalisation or spacing. Keep historical photos and their credits in the
+gallery. New photos appear through the Commons lookup after they are added to
+the IMO category.
 
 ## Photo upload design — prefilled vessel description
 

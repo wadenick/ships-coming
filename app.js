@@ -28,6 +28,11 @@ const identities = fetch('./vessels/identities.json')
   .catch(() => ({}));
 
 function captionLink(label, url) {
+  if (!/^https:\/\//i.test(String(url || ''))) {
+    const text = document.createElement('span');
+    text.textContent = label;
+    return text;
+  }
   const link = document.createElement('a');
   link.href = url;
   link.textContent = label;
@@ -37,7 +42,10 @@ function captionLink(label, url) {
 }
 
 const contribute = select('.contribute');
-const addPhoto = contribute.querySelector('button');
+const addPhoto = select('#add-photo');
+const retryCommons = select('#retry-commons');
+const photoStatus = select('#commons-photo-status');
+const photoGallery = select('#commons-photo-gallery');
 const photoDraft = select('#photo-draft');
 const photoDescription = select('#photo-description');
 const photoTitle = select('#photo-title');
@@ -49,6 +57,9 @@ const photoInputs = {
   location: select('#photo-location'),
   year: select('#photo-year')
 };
+const commonsPhotoCache = new Map();
+let currentGallery = null;
+let portraitVersion = 0;
 
 function composePhotoDescription() {
   const name = photoInputs.name.value.trim();
@@ -108,7 +119,7 @@ async function preparePhotoDraft(ship) {
   if (!record) {
     const matches = Object.entries(verified).filter(([, vessel]) =>
       vessel.name.toLowerCase() === ship.name.toLowerCase() &&
-      vessel.type.toLowerCase() === String(ship.type || '').toLowerCase());
+      String(vessel.type || '').toLowerCase() === String(ship.type || '').toLowerCase());
     if (matches.length === 1) [imo, record] = matches[0];
   }
   let imoSuggestion = false;
@@ -139,8 +150,249 @@ addPhoto.onclick = () => {
 for (const field of Object.values(photoInputs)) field.addEventListener('input', updateGeneratedDescription);
 photoDescription.addEventListener('input', updateUploadLink);
 
-async function showPortrait(ship) {
+retryCommons.onclick = () => selectedShip && showPortrait(selectedShip, true);
+select('#previous-photo').onclick = () => currentGallery && showCommonsPhoto(currentGallery, currentGallery.index - 1);
+select('#next-photo').onclick = () => currentGallery && showCommonsPhoto(currentGallery, currentGallery.index + 1);
+
+function photoText(value) {
+  if (!value) return '';
+  return new DOMParser().parseFromString(String(value), 'text/html').body.textContent.trim();
+}
+
+function photoMetadata(metadata, key) {
+  return photoText(metadata?.[key]?.value);
+}
+
+function isIMO(value) {
+  return /^\d{7}$/.test(String(value || ''));
+}
+
+function normalizeMatchText(value) {
+  return String(value || '').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function containsPhrase(text, phrase) {
+  const normalized = normalizeMatchText(text);
+  const target = normalizeMatchText(phrase);
+  return Boolean(target && (' ' + normalized + ' ').includes(' ' + target + ' '));
+}
+
+function commonsPhoto(page, imo, shipName, shipType, verifiedCategory) {
+  const info = page.imageinfo?.[0];
+  const metadata = info?.extmetadata || {};
+  if (!info?.thumburl || !info?.descriptionurl) return null;
+  const description = photoMetadata(metadata, 'ImageDescription');
+  const categories = photoMetadata(metadata, 'Categories');
+  const title = String(page.title || '').replace(/^File:/, '');
+  const escapedIMO = String(imo || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const exactIMO = escapedIMO && new RegExp('(?:IMO\\s*[:#]?\\s*|\\b)' + escapedIMO + '\\b', 'i');
+  const categoryHasIMO = escapedIMO && new RegExp('(?:^|[|;])\\s*IMO[_ ]+' + escapedIMO + '(?:\\s*[|;]|$)', 'i').test(categories);
+  const hasName = [title, description, categories].some(value => containsPhrase(value, shipName));
+  const shipText = [title, description, categories].join(' ');
+  const hasShipContext = containsPhrase(shipText, shipType) ||
+    /\b(?:ship|vessel|boat|ferry|tanker|freighter|cargo|bulk carrier|container ship|cruise ship)\b/i.test(shipText);
+  const identityEvidence = escapedIMO
+    ? verifiedCategory || categoryHasIMO || exactIMO.test(description) ||
+      (containsPhrase(title, shipName) && exactIMO.test(title))
+    : hasName && hasShipContext;
+  if (!identityEvidence) return null;
+  const artist = photoMetadata(metadata, 'Artist') || photoMetadata(metadata, 'Credit');
+  const license = photoMetadata(metadata, 'LicenseShortName');
+  const licenseUrl = photoMetadata(metadata, 'LicenseUrl');
+  const date = photoMetadata(metadata, 'DateTimeOriginal') || photoMetadata(metadata, 'DateTime');
+  const timestamp = Date.parse(date) || Date.parse(info.timestamp) || 0;
+  return {
+    title,
+    description: description.replace(/\s+/g, ' '),
+    artist: artist.replace(/\s+/g, ' '),
+    license,
+    licenseUrl,
+    date,
+    timestamp,
+    thumbnail: info.thumburl,
+    pageUrl: info.descriptionurl,
+    matchBasis: escapedIMO ? 'IMO' : 'vessel name'
+  };
+}
+
+function lookupCommonsPhotos(imo, shipName, refresh = false) {
+  const key = imo ? 'imo:' + imo : 'name:' + normalizeMatchText(shipName);
+  if (refresh) commonsPhotoCache.delete(key);
+  if (commonsPhotoCache.has(key)) return commonsPhotoCache.get(key);
+  const request = (async () => {
+    async function fetchPages(searchParams) {
+      const pages = [];
+      let continuation;
+      do {
+        const params = new URLSearchParams(searchParams);
+        if (continuation) {
+          for (const [key, value] of Object.entries(continuation)) params.set(key, value);
+        }
+        const response = await fetch('https://commons.wikimedia.org/w/api.php?' + params, {
+          signal: AbortSignal.timeout(15000)
+        });
+        if (!response.ok) throw new Error('Commons API ' + response.status);
+        const data = await response.json();
+        if (data.error) throw new Error('Commons API ' + data.error.code);
+        const batch = data.query?.pages || [];
+        pages.push(...(Array.isArray(batch) ? batch : Object.values(batch)));
+        continuation = data.continue;
+      } while (continuation);
+      return pages;
+    }
+    const shared = {
+      action: 'query', format: 'json', formatversion: '2',
+      prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: '960', origin: '*'
+    };
+    const categoryPromise = imo ? fetchPages(new URLSearchParams({
+      ...shared, generator: 'categorymembers', gcmtitle: 'Category:IMO_' + imo,
+      gcmtype: 'file', gcmnamespace: '6', gcmlimit: '50'
+    })) : Promise.resolve([]);
+    const searchTerm = imo ? imo : '"' + String(shipName).replace(/["\\]/g, ' ').trim() + '"';
+    const [categoryPages, searchPages] = await Promise.all([
+      categoryPromise,
+      fetchPages(new URLSearchParams({
+        ...shared, generator: 'search', gsrsearch: searchTerm,
+        gsrnamespace: '6', gsrlimit: '50'
+      }))
+    ]);
+    const categoryTitles = new Set(categoryPages.map(page => page.title));
+    const pagesByTitle = new Map([...categoryPages, ...searchPages].map(page => [page.title, page]));
+    const pages = [...pagesByTitle.values()];
+    const shipIdentities = new Set();
+    if (!imo) {
+      for (const page of pages) {
+        const categories = photoMetadata(page.imageinfo?.[0]?.extmetadata, 'Categories').split('|');
+        for (const category of categories) {
+          if (containsPhrase(category, shipName) && /\bship\s*,\s*\d{4}\b/i.test(category)) {
+            shipIdentities.add(normalizeMatchText(category));
+          }
+        }
+      }
+    }
+    return {pages, categoryTitles, ambiguous: shipIdentities.size > 1};
+  })();
+  commonsPhotoCache.set(key, request);
+  request.catch(() => {
+    if (commonsPhotoCache.get(key) === request) commonsPhotoCache.delete(key);
+  });
+  return request;
+}
+
+function setPhotoState(message, {add = false, retry = false} = {}) {
+  contribute.hidden = false;
+  addPhoto.hidden = !add;
+  retryCommons.hidden = !retry;
+  photoStatus.textContent = message;
+  photoGallery.hidden = true;
+}
+
+function setCommonsCredit(photo) {
+  const caption = select('#ship-credit');
+  caption.replaceChildren();
+  if (photo.description) {
+    const description = photo.description.length > 180 ? photo.description.slice(0, 177) + '…' : photo.description;
+    caption.append(description, ' · ');
+  }
+  caption.append('Matched by ', photo.matchBasis, ' · ');
+  if (photo.date) caption.append(photo.date, ' · ');
+  caption.append(photo.artist ? captionLink(photo.artist, photo.pageUrl) : captionLink('Commons file', photo.pageUrl));
+  caption.append(' · ', photo.license
+    ? captionLink(photo.license, photo.licenseUrl || photo.pageUrl)
+    : captionLink('License details', photo.pageUrl));
+}
+
+function updateGalleryControls(gallery) {
+  photoGallery.hidden = false;
+  select('#photo-count').textContent = `Photo ${gallery.index + 1} of ${gallery.photos.length}`;
+  select('#previous-photo').disabled = gallery.index <= 0;
+  select('#next-photo').disabled = gallery.index >= gallery.photos.length - 1;
+}
+
+async function showCommonsPhoto(gallery, requestedIndex) {
+  const requestId = gallery.requestId = (gallery.requestId || 0) + 1;
+  const count = gallery.photos.length;
+  const first = Math.max(0, Math.min(requestedIndex, count - 1));
+  for (let offset = 0; offset < count; offset++) {
+    const index = Math.min(count - 1, first + offset);
+    if (gallery.failed.has(index)) continue;
+    const record = gallery.photos[index];
+    const image = new Image();
+    image.alt = gallery.ship.name + (record.date ? ', photo dated ' + record.date : ', Wikimedia Commons photo');
+    image.loading = 'eager';
+    image.src = record.thumbnail;
+    try {
+      await image.decode();
+    } catch {
+      gallery.failed.add(index);
+      continue;
+    }
+    if (currentGallery !== gallery || selectedShip !== gallery.ship || gallery.requestId !== requestId) return false;
+    gallery.index = index;
+    const link = captionLink('', record.pageUrl);
+    link.setAttribute('aria-label', 'Open ' + record.title + ' on Wikimedia Commons');
+    link.append(image);
+    select('#ship-image').replaceChildren(link);
+    setCommonsCredit(record);
+    updateGalleryControls(gallery);
+    photoStatus.textContent = '';
+    retryCommons.hidden = true;
+    contribute.hidden = true;
+    return true;
+  }
+  if (currentGallery === gallery && selectedShip === gallery.ship && gallery.requestId === requestId) {
+    if (gallery.index >= 0) {
+      contribute.hidden = false;
+      addPhoto.hidden = true;
+      retryCommons.hidden = false;
+      photoStatus.textContent = 'Other thumbnails could not be loaded. You can keep viewing this photo or retry.';
+    } else {
+      setPhotoState('Commons photos were found, but their thumbnails could not be loaded. Try the lookup again.', {retry: true});
+    }
+  }
+  return false;
+}
+
+function legacyPhotoRecord(ship, imo, records) {
+  if (imo && records[imo]) return [imo, records[imo]];
+  const matches = Object.entries(records).filter(([, record]) =>
+    record.name.toLowerCase() === ship.name.toLowerCase() &&
+    String(record.type || '').toLowerCase() === String(ship.type || '').toLowerCase());
+  return matches.length === 1 ? matches[0] : null;
+}
+
+async function showLegacyPhoto(ship, imo, records, figure, canvas, version) {
+  const match = legacyPhotoRecord(ship, imo, records);
+  if (!match) return false;
+  const [recordIMO, record] = match;
+  const photo = new Image();
+  photo.alt = record.picturedAs + (record.date ? ', ' + record.date : '');
+  photo.src = './vessels/' + recordIMO + '.jpg';
+  try {
+    await photo.decode();
+  } catch {
+    return false;
+  }
+  if (version !== portraitVersion || selectedShip !== ship || !figure.contains(canvas)) return false;
+  const licence = record.licenseUrl ? captionLink(record.license, record.licenseUrl) : record.license;
+  const caption = select('#ship-credit');
+  caption.replaceChildren();
+  if (record.name !== record.picturedAs) caption.append('Photographed as ' + record.picturedAs + ' · ');
+  if (record.date) caption.append(record.date.slice(0, 4) + ' · ');
+  caption.append(captionLink(record.credit, record.source), ' · ', licence);
+  figure.replaceChildren(photo);
   contribute.hidden = true;
+  return true;
+}
+
+async function showPortrait(ship, refresh = false) {
+  const version = ++portraitVersion;
+  currentGallery = null;
+  contribute.hidden = true;
+  addPhoto.hidden = false;
+  retryCommons.hidden = true;
+  photoStatus.textContent = '';
+  photoGallery.hidden = true;
   const figure = select('#ship-image');
   const canvas = document.createElement('canvas');
   canvas.width = 160;
@@ -149,36 +401,42 @@ async function showPortrait(ship) {
   const caption = select('#ship-credit');
   caption.textContent = drawVessel(canvas, ship.type) + ' · Illustration';
   figure.replaceChildren(canvas);
-
-  // The published schedule lacks IMO numbers. Require a unique, reviewed
-  // name and type pair, and prefer an explicit IMO when available.
-  const matches = Object.entries(await library).filter(([imo, record]) =>
-    ship.imo ? String(ship.imo) === imo :
-      record.name.toLowerCase() === ship.name.toLowerCase() &&
-      record.type.toLowerCase() === ship.type.toLowerCase());
-  if (!figure.contains(canvas)) return;
-  if (matches.length !== 1) {
-    contribute.hidden = false;
-    return;
-  }
-
-  const [imo, record] = matches[0];
-  const photo = new Image();
-  photo.alt = record.picturedAs + (record.date ? ', ' + record.date : '');
-  photo.src = './vessels/' + imo + '.jpg';
+  const [verified, records] = await Promise.all([identities, library]);
+  if (version !== portraitVersion || selectedShip !== ship) return;
+  const explicitIMO = String(ship.imo || '');
+  const nameMatches = Object.entries(verified).filter(([, record]) =>
+    record.name.toLowerCase() === ship.name.toLowerCase() &&
+    String(record.type || '').toLowerCase() === String(ship.type || '').toLowerCase());
+  const imo = isIMO(explicitIMO) ? explicitIMO :
+    nameMatches.length === 1 ? nameMatches[0][0] : '';
+  if (!imo && await showLegacyPhoto(ship, '', records, figure, canvas, version)) return;
   try {
-    await photo.decode();
+    const result = await lookupCommonsPhotos(imo, ship.name, refresh);
+    if (version !== portraitVersion || selectedShip !== ship) return;
+    if (result.ambiguous) {
+      setPhotoState('Commons results point to more than one ship with this name. No photo shown.');
+      return;
+    }
+    const photos = result.pages
+      .map(page => commonsPhoto(page, imo, ship.name, ship.type, result.categoryTitles.has(page.title)))
+      .filter(Boolean)
+      .sort((a, b) => b.timestamp - a.timestamp || a.title.localeCompare(b.title));
+    if (photos.length) {
+      const gallery = {ship, photos, index: -1, failed: new Set()};
+      currentGallery = gallery;
+      await showCommonsPhoto(gallery, 0);
+      return;
+    }
+    if (await showLegacyPhoto(ship, imo, records, figure, canvas, version)) return;
+    if (version === portraitVersion && selectedShip === ship) {
+      setPhotoState('No confidently matched Commons photos found for this vessel.', {add: true});
+    }
   } catch {
-    return;
+    if (await showLegacyPhoto(ship, imo, records, figure, canvas, version)) return;
+    if (version === portraitVersion && selectedShip === ship) {
+      setPhotoState('Could not check Commons photos. Try again.', {retry: true});
+    }
   }
-  // A slow photo may finish after the visitor opens another vessel.
-  if (!figure.contains(canvas)) return;
-  const licence = record.licenseUrl ? captionLink(record.license, record.licenseUrl) : record.license;
-  caption.replaceChildren();
-  if (record.name !== record.picturedAs) caption.append('Photographed as ' + record.picturedAs + ' · ');
-  if (record.date) caption.append(record.date.slice(0, 4) + ' · ');
-  caption.append(captionLink(record.credit, record.source), ' · ', licence);
-  canvas.replaceWith(photo);
 }
 
 const dialog = select('dialog');

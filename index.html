@@ -112,6 +112,10 @@ dialog::backdrop { background: #060907c9; }
 #portrait figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; position: relative; }
 .contribute { margin-left: auto; }
 .contribute button { color: var(--accent); text-decoration: underline; text-underline-offset: .25em; padding-block: 4px; margin-block: -4px; }
+.photo-status { flex-basis: 100%; color: var(--dim); }
+.photo-gallery { display: flex; align-items: center; justify-content: center; gap: 12px; flex-basis: 100%; margin-top: 8px; }
+.photo-gallery button { min-height: 36px; padding-inline: 8px; }
+.photo-gallery span { color: var(--dim); min-width: 5em; text-align: center; }
 .photo-draft { flex-basis: 100%; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 12px; color: var(--ink); font-size: .8rem; }
 .photo-draft p { margin: 0 0 10px; }
 .photo-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; }
@@ -264,9 +268,16 @@ dd { margin: 0; }
       <div id="ship-image"></div>
       <figcaption>
         <span id="ship-credit"></span>
-        <span class="contribute" hidden>
-          <button type="button" aria-expanded="false" aria-controls="photo-draft">Add your photo</button>
-        </span>
+        <div class="contribute" hidden>
+          <button type="button" id="add-photo" aria-expanded="false" aria-controls="photo-draft">Add your photo</button>
+          <button type="button" id="retry-commons" hidden>Retry Commons lookup</button>
+          <span class="photo-status" id="commons-photo-status" role="status"></span>
+        </div>
+        <div class="photo-gallery" id="commons-photo-gallery" aria-label="Commons ship photos" hidden>
+          <button type="button" id="previous-photo" aria-label="Previous Commons photo">Previous</button>
+          <span id="photo-count" aria-live="polite"></span>
+          <button type="button" id="next-photo" aria-label="Next Commons photo">Next</button>
+        </div>
         <section class="photo-draft" id="photo-draft" aria-label="Prepare a Wikimedia Commons photo description" hidden>
           <p>Photos on Commons are public and reusable. Confirm you took this photo, then choose a Commons-compatible free licence.</p>
           <div class="photo-fields">
@@ -318,7 +329,7 @@ dd { margin: 0; }
   </dl>
 </dialog>
 <script src="ship-art.js"></script>
-<script src="app.js?v=photo-title-caption-prefill"></script>
+<script src="app.js?v=commons-name-imo-gallery"></script>
 <script src="ais.js?v=ais-name-numerals"></script>
 </body>
 </html>
