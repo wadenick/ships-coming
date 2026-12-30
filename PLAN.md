@@ -35,11 +35,12 @@ illustration as the fallback.
    not search Commons by vessel name alone.
 2. When the details card opens, query the Commons MediaWiki Action API for files
    in `Category:IMO_<IMO>` and search file namespace for the exact IMO. Require
-   identity evidence before accepting a search hit: the exact IMO in a Commons
-   IMO category or description, or both the exact IMO and vessel name in the
-   file title. This rejects unrelated files that happen to contain the same
-   digits. If no usable IMO is available, keep the illustration and explain
-   that Commons could not be checked. Use anonymous CORS (`origin=*`),
+   explicit identity evidence before accepting a search hit: either the marker
+   `IMO <seven-digit number>` in the file title or description, or membership
+   in the exact Commons IMO category. Do not accept a bare occurrence of the
+   digits elsewhere in file metadata. If no usable IMO is available, keep the
+   illustration and explain that Commons could not be checked. Use anonymous
+   CORS (`origin=*`),
    `generator=categorymembers` and `generator=search`, and `imageinfo` for
    thumbnail URLs and machine-readable file metadata. Follow continuation for
    both queries, deduplicate by Commons file title, and cache the in-flight

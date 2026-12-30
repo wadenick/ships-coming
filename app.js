@@ -167,17 +167,7 @@ function isIMO(value) {
   return /^\d{7}$/.test(String(value || ''));
 }
 
-function normalizeMatchText(value) {
-  return String(value || '').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-}
-
-function containsPhrase(text, phrase) {
-  const normalized = normalizeMatchText(text);
-  const target = normalizeMatchText(phrase);
-  return Boolean(target && (' ' + normalized + ' ').includes(' ' + target + ' '));
-}
-
-function commonsPhoto(page, imo, shipName, verifiedCategory) {
+function commonsPhoto(page, imo, verifiedCategory) {
   const info = page.imageinfo?.[0];
   const metadata = info?.extmetadata || {};
   if (!info?.thumburl || !info?.descriptionurl) return null;
@@ -186,10 +176,9 @@ function commonsPhoto(page, imo, shipName, verifiedCategory) {
   const title = String(page.title || '').replace(/^File:/, '');
   const escapedIMO = String(imo || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!isIMO(imo)) return null;
-  const exactIMO = new RegExp('(?:IMO\\s*[:#]?\\s*|\\b)' + escapedIMO + '\\b', 'i');
+  const explicitIMO = new RegExp('\\bIMO(?:\\s+|:\\s*)' + escapedIMO + '\\b', 'i');
   const categoryHasIMO = new RegExp('(?:^|[|;])\\s*IMO[_ ]+' + escapedIMO + '(?:\\s*[|;]|$)', 'i').test(categories);
-  const identityEvidence = verifiedCategory || categoryHasIMO || exactIMO.test(description) ||
-    (containsPhrase(title, shipName) && exactIMO.test(title));
+  const identityEvidence = verifiedCategory || categoryHasIMO || explicitIMO.test(description) || explicitIMO.test(title);
   if (!identityEvidence) return null;
   const artist = photoMetadata(metadata, 'Artist') || photoMetadata(metadata, 'Credit');
   const license = photoMetadata(metadata, 'LicenseShortName');
@@ -406,7 +395,7 @@ async function showPortrait(ship, refresh = false) {
     const result = await lookupCommonsPhotos(lookupIMO, refresh);
     if (version !== portraitVersion || selectedShip !== ship) return;
     const photos = result.pages
-      .map(page => commonsPhoto(page, lookupIMO, ship.name, result.categoryTitles.has(page.title)))
+      .map(page => commonsPhoto(page, lookupIMO, result.categoryTitles.has(page.title)))
       .filter(Boolean)
       .sort((a, b) => b.timestamp - a.timestamp || a.title.localeCompare(b.title));
     if (photos.length) {
