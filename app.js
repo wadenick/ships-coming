@@ -177,7 +177,7 @@ function containsPhrase(text, phrase) {
   return Boolean(target && (' ' + normalized + ' ').includes(' ' + target + ' '));
 }
 
-function commonsPhoto(page, imo, shipName, shipType, verifiedCategory) {
+function commonsPhoto(page, imo, shipName, verifiedCategory) {
   const info = page.imageinfo?.[0];
   const metadata = info?.extmetadata || {};
   if (!info?.thumburl || !info?.descriptionurl) return null;
@@ -185,16 +185,11 @@ function commonsPhoto(page, imo, shipName, shipType, verifiedCategory) {
   const categories = photoMetadata(metadata, 'Categories');
   const title = String(page.title || '').replace(/^File:/, '');
   const escapedIMO = String(imo || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const exactIMO = escapedIMO && new RegExp('(?:IMO\\s*[:#]?\\s*|\\b)' + escapedIMO + '\\b', 'i');
-  const categoryHasIMO = escapedIMO && new RegExp('(?:^|[|;])\\s*IMO[_ ]+' + escapedIMO + '(?:\\s*[|;]|$)', 'i').test(categories);
-  const hasName = [title, description, categories].some(value => containsPhrase(value, shipName));
-  const shipText = [title, description, categories].join(' ');
-  const hasShipContext = containsPhrase(shipText, shipType) ||
-    /\b(?:ship|vessel|boat|ferry|tanker|freighter|cargo|bulk carrier|container ship|cruise ship)\b/i.test(shipText);
-  const identityEvidence = escapedIMO
-    ? verifiedCategory || categoryHasIMO || exactIMO.test(description) ||
-      (containsPhrase(title, shipName) && exactIMO.test(title))
-    : hasName && hasShipContext;
+  if (!isIMO(imo)) return null;
+  const exactIMO = new RegExp('(?:IMO\\s*[:#]?\\s*|\\b)' + escapedIMO + '\\b', 'i');
+  const categoryHasIMO = new RegExp('(?:^|[|;])\\s*IMO[_ ]+' + escapedIMO + '(?:\\s*[|;]|$)', 'i').test(categories);
+  const identityEvidence = verifiedCategory || categoryHasIMO || exactIMO.test(description) ||
+    (containsPhrase(title, shipName) && exactIMO.test(title));
   if (!identityEvidence) return null;
   const artist = photoMetadata(metadata, 'Artist') || photoMetadata(metadata, 'Credit');
   const license = photoMetadata(metadata, 'LicenseShortName');
@@ -210,13 +205,12 @@ function commonsPhoto(page, imo, shipName, shipType, verifiedCategory) {
     date,
     timestamp,
     thumbnail: info.thumburl,
-    pageUrl: info.descriptionurl,
-    matchBasis: escapedIMO ? 'IMO' : 'vessel name'
+    pageUrl: info.descriptionurl
   };
 }
 
-function lookupCommonsPhotos(imo, shipName, refresh = false) {
-  const key = imo ? 'imo:' + imo : 'name:' + normalizeMatchText(shipName);
+function lookupCommonsPhotos(imo, refresh = false) {
+  const key = 'imo:' + imo;
   if (refresh) commonsPhotoCache.delete(key);
   if (commonsPhotoCache.has(key)) return commonsPhotoCache.get(key);
   const request = (async () => {
@@ -244,33 +238,20 @@ function lookupCommonsPhotos(imo, shipName, refresh = false) {
       action: 'query', format: 'json', formatversion: '2',
       prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: '960', origin: '*'
     };
-    const categoryPromise = imo ? fetchPages(new URLSearchParams({
+    const categoryPromise = fetchPages(new URLSearchParams({
       ...shared, generator: 'categorymembers', gcmtitle: 'Category:IMO_' + imo,
       gcmtype: 'file', gcmnamespace: '6', gcmlimit: '50'
-    })) : Promise.resolve([]);
-    const searchTerm = imo ? imo : '"' + String(shipName).replace(/["\\]/g, ' ').trim() + '"';
+    }));
     const [categoryPages, searchPages] = await Promise.all([
       categoryPromise,
       fetchPages(new URLSearchParams({
-        ...shared, generator: 'search', gsrsearch: searchTerm,
+        ...shared, generator: 'search', gsrsearch: imo,
         gsrnamespace: '6', gsrlimit: '50'
       }))
     ]);
     const categoryTitles = new Set(categoryPages.map(page => page.title));
     const pagesByTitle = new Map([...categoryPages, ...searchPages].map(page => [page.title, page]));
-    const pages = [...pagesByTitle.values()];
-    const shipIdentities = new Set();
-    if (!imo) {
-      for (const page of pages) {
-        const categories = photoMetadata(page.imageinfo?.[0]?.extmetadata, 'Categories').split('|');
-        for (const category of categories) {
-          if (containsPhrase(category, shipName) && /\bship\s*,\s*\d{4}\b/i.test(category)) {
-            shipIdentities.add(normalizeMatchText(category));
-          }
-        }
-      }
-    }
-    return {pages, categoryTitles, ambiguous: shipIdentities.size > 1};
+    return {pages: [...pagesByTitle.values()], categoryTitles};
   })();
   commonsPhotoCache.set(key, request);
   request.catch(() => {
@@ -294,7 +275,7 @@ function setCommonsCredit(photo) {
     const description = photo.description.length > 180 ? photo.description.slice(0, 177) + '…' : photo.description;
     caption.append(description, ' · ');
   }
-  caption.append('Matched by ', photo.matchBasis, ' · ');
+  caption.append('Matched by IMO · ');
   if (photo.date) caption.append(photo.date, ' · ');
   caption.append(photo.artist ? captionLink(photo.artist, photo.pageUrl) : captionLink('Commons file', photo.pageUrl));
   caption.append(' · ', photo.license
@@ -409,16 +390,23 @@ async function showPortrait(ship, refresh = false) {
     String(record.type || '').toLowerCase() === String(ship.type || '').toLowerCase());
   const imo = isIMO(explicitIMO) ? explicitIMO :
     nameMatches.length === 1 ? nameMatches[0][0] : '';
-  if (!imo && await showLegacyPhoto(ship, '', records, figure, canvas, version)) return;
-  try {
-    const result = await lookupCommonsPhotos(imo, ship.name, refresh);
-    if (version !== portraitVersion || selectedShip !== ship) return;
-    if (result.ambiguous) {
-      setPhotoState('Commons results point to more than one ship with this name. No photo shown.');
-      return;
+  let lookupIMO = imo;
+  if (!lookupIMO && window.shipComingAISIMO) {
+    const aisIMO = String(window.shipComingAISIMO(ship) || '');
+    if (isIMO(aisIMO)) lookupIMO = aisIMO;
+  }
+  if (!lookupIMO) {
+    if (await showLegacyPhoto(ship, '', records, figure, canvas, version)) return;
+    if (version === portraitVersion && selectedShip === ship) {
+      setPhotoState('An IMO is needed to check Commons photos.');
     }
+    return;
+  }
+  try {
+    const result = await lookupCommonsPhotos(lookupIMO, refresh);
+    if (version !== portraitVersion || selectedShip !== ship) return;
     const photos = result.pages
-      .map(page => commonsPhoto(page, imo, ship.name, ship.type, result.categoryTitles.has(page.title)))
+      .map(page => commonsPhoto(page, lookupIMO, ship.name, result.categoryTitles.has(page.title)))
       .filter(Boolean)
       .sort((a, b) => b.timestamp - a.timestamp || a.title.localeCompare(b.title));
     if (photos.length) {
@@ -427,12 +415,12 @@ async function showPortrait(ship, refresh = false) {
       await showCommonsPhoto(gallery, 0);
       return;
     }
-    if (await showLegacyPhoto(ship, imo, records, figure, canvas, version)) return;
+    if (await showLegacyPhoto(ship, lookupIMO, records, figure, canvas, version)) return;
     if (version === portraitVersion && selectedShip === ship) {
-      setPhotoState('No confidently matched Commons photos found for this vessel.', {add: true});
+      setPhotoState('No Commons photos found for this vessel IMO.', {add: true});
     }
   } catch {
-    if (await showLegacyPhoto(ship, imo, records, figure, canvas, version)) return;
+    if (await showLegacyPhoto(ship, lookupIMO, records, figure, canvas, version)) return;
     if (version === portraitVersion && selectedShip === ship) {
       setPhotoState('Could not check Commons photos. Try again.', {retry: true});
     }

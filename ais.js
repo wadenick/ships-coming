@@ -148,8 +148,8 @@
     return buildYearLookups.get(key);
   };
 
-  // The Commons draft may suggest an IMO from the same uniquely matched AIS
-  // report shown on the map. Keep the suggestion separate from verified data.
+  // Supply an IMO from the same uniquely matched AIS report shown on the map
+  // when the schedule and reviewed identity registry do not have one.
   window.shipComingAISIMO = ship => {
     const report = match(ship).report;
     return report?.properties.imo || '';

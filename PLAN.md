@@ -29,21 +29,21 @@ Use Wikimedia Commons as the live photo source. Do not create a growing local
 photo database or copy Commons images into the Pages build. Keep the vessel-type
 illustration as the fallback.
 
-1. Use the vessel's IMO from the schedule or the existing reviewed identity
-   registry when available. An IMO is the strongest match, but lack of an IMO
-   should not hide a clearly identified Commons photo.
+1. Obtain a seven-digit IMO from the schedule, the reviewed identity registry,
+   or the same unambiguous nearby AIS match shown on the details card. The IMO
+   does not need a separate registry approval to be used for photo lookup. Do
+   not search Commons by vessel name alone.
 2. When the details card opens, query the Commons MediaWiki Action API for files
-   in `Category:IMO_<IMO>` and search file namespace for the exact IMO. If no IMO
-   is available, search for the exact vessel name. Require identity evidence
-   before accepting a hit: for IMO searches, the exact IMO in a Commons IMO
-   category or description, or both the exact IMO and vessel name in the file
-   title; for name searches, the exact name plus ship context from the title,
-   description, or categories. Leave ambiguous results out. Use anonymous CORS
-   (`origin=*`), `generator=categorymembers` and `generator=search`, and
-   `imageinfo` for thumbnail URLs and machine-readable file metadata. Follow
-   continuation for both queries, deduplicate by Commons file title, and cache
-   the in-flight lookup and result in memory by IMO or normalized vessel name.
-   See
+   in `Category:IMO_<IMO>` and search file namespace for the exact IMO. Require
+   identity evidence before accepting a search hit: the exact IMO in a Commons
+   IMO category or description, or both the exact IMO and vessel name in the
+   file title. This rejects unrelated files that happen to contain the same
+   digits. If no usable IMO is available, keep the illustration and explain
+   that Commons could not be checked. Use anonymous CORS (`origin=*`),
+   `generator=categorymembers` and `generator=search`, and `imageinfo` for
+   thumbnail URLs and machine-readable file metadata. Follow continuation for
+   both queries, deduplicate by Commons file title, and cache the in-flight
+   lookup and result in memory by IMO. See
    the
    [category members API](https://www.mediawiki.org/wiki/API:Categorymembers),
    [image info API](https://www.mediawiki.org/wiki/Prop%3Dimageinfo), and
@@ -59,10 +59,10 @@ illustration as the fallback.
    Treat API metadata as untrusted text and render it safely. If a credit or
    license field is absent, keep the Commons file-page link visible so visitors
    can inspect the source metadata there.
-5. Show **Add your photo** only after a successful IMO or name lookup finds no
-   eligible photos. If Commons is unavailable or a thumbnail fails, keep the
-   illustration and offer retry without claiming that no photos exist. Label
-   each gallery photo as matched by IMO or vessel name.
+5. Show **Add your photo** only after a successful Commons lookup finds no
+   eligible photos for the vessel IMO. If Commons is unavailable or a thumbnail
+   fails, keep the illustration and offer retry without claiming that no photos
+   exist. Label gallery photos as matched by IMO.
 6. Check that the current Grand Princess and Golden Sue images are returned by
    their IMO categories. Keep any that are not yet discoverable as a temporary
    fallback, then remove the local JPEGs and photo-index records once Commons
@@ -70,19 +70,21 @@ illustration as the fallback.
 
 Acceptance checks include Darya Ma (IMO 9591674) and Scrub Island (IMO 9748083),
 both of which have multiple relevant Commons images across category and search
-results, plus a name-only lookup for a vessel without a usable IMO. Also check
-Grand Princess, Golden Sue, a vessel with no Commons photos, a Commons API
-failure, a broken thumbnail, and switching quickly between vessel cards. Verify
-that the gallery does not keep showing the previous vessel and that every
-displayed image retains its own credit and license.
+results, including a schedule without an IMO but with an unambiguous AIS IMO
+match. Also check Grand Princess, Golden Sue, a vessel with no usable IMO, a
+vessel with no Commons photos, a Commons API failure, a broken thumbnail, and
+switching quickly between vessel cards. Verify that the gallery does not keep
+showing the previous vessel and that every displayed image retains its own
+credit and license.
 Commons says media files have individual licenses and recommends linking to the
 Commons file page or license deed when reusing them.
 [Commons reuse guidance](https://commons.wikimedia.org/wiki/Commons:Reuse)
 
-Darya Ma and Scrub Island are regression examples for the general conditions
-“an IMO identifies multiple relevant photos” and “a clear vessel-name match can
-find photos when IMO is unavailable.” The implementation and tests must use
-generic identity evidence and contain no vessel-name or IMO special cases.
+Darya Ma and Scrub Island are regression examples for the general condition
+“a usable IMO identifies multiple relevant photos.” An AIS-sourced IMO counts
+when the details card's own identity matcher resolves one. The implementation
+must use generic IMO-based lookup and contain no vessel-name or IMO special
+cases.
 
 ## AIS trial — Open Waters first, Raspberry Pi later
 
@@ -160,9 +162,9 @@ ships approaching or leaving Newcastle Harbour.
 
 [Issue #2](https://github.com/wadenick/ships-coming/issues/2)
 
-The “Add your photo” flow is offered after a successful Commons search by
-verified IMO returns no eligible photos. An API or image-loading failure does
-not mean a verified photo is missing.
+The “Add your photo” flow is offered after a successful Commons search by an
+available IMO returns no eligible photos. An API or image-loading failure does
+not mean a photo is missing.
 
 1. Let visitors take a photo or choose one they took of the ship passing Newcastle Harbour.
    Preview the image and confirm the vessel, date and photographer credit. Suggest
