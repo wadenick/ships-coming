@@ -119,6 +119,10 @@ dialog::backdrop { background: #060907c9; }
 .photo-field label { color: var(--dim); }
 .photo-field small { min-height: 1.2em; color: var(--dim); font-size: .72rem; }
 .photo-fields input, .photo-draft textarea { width: 100%; border: 1px solid var(--line); border-radius: 0; background: #0c100e; color: var(--ink); padding: 7px; font: inherit; }
+.photo-title-field { grid-template-columns: minmax(0, 1fr) auto; margin-top: 12px; }
+.photo-title-field label, .photo-title-field small { grid-column: 1 / -1; }
+.photo-title-field input { width: 100%; border: 1px solid var(--line); border-radius: 0; background: #0c100e; color: var(--ink); padding: 7px; font: inherit; }
+.photo-title-field button { min-height: 36px; padding: 0 10px; }
 .photo-description-label { display: block; margin-top: 16px; }
 .photo-draft textarea { display: block; min-height: 74px; resize: vertical; margin-top: 4px; }
 .photo-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 10px; }
@@ -291,6 +295,12 @@ dd { margin: 0; }
               <small aria-hidden="true"></small>
             </div>
           </div>
+          <div class="photo-field photo-title-field">
+            <label for="photo-title">Suggested Commons file title</label>
+            <input id="photo-title" readonly aria-describedby="photo-title-status">
+            <button type="button" id="copy-photo-title">Copy title</button>
+            <small id="photo-title-status" aria-live="polite"></small>
+          </div>
           <label class="photo-description-label" for="photo-description">Commons description</label>
           <textarea id="photo-description" spellcheck="true"></textarea>
           <div class="photo-actions">
@@ -308,7 +318,7 @@ dd { margin: 0; }
   </dl>
 </dialog>
 <script src="ship-art.js"></script>
-<script src="app.js?v=30-movement-pages"></script>
+<script src="app.js?v=photo-title-caption-prefill"></script>
 <script src="ais.js?v=ais-name-numerals"></script>
 </body>
 </html>

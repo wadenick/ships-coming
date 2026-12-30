@@ -40,6 +40,7 @@ const contribute = select('.contribute');
 const addPhoto = contribute.querySelector('button');
 const photoDraft = select('#photo-draft');
 const photoDescription = select('#photo-description');
+const photoTitle = select('#photo-title');
 const uploadLink = select('#commons-upload');
 const photoInputs = {
   name: select('#photo-name'),
@@ -64,7 +65,10 @@ function composePhotoDescription() {
 }
 
 function updateUploadLink() {
-  const params = new URLSearchParams({descriptionlang: 'en', description: photoDescription.value});
+  const params = new URLSearchParams({
+    captionlang: 'en', caption: photoDescription.value,
+    descriptionlang: 'en', description: photoDescription.value
+  });
   const imo = photoInputs.imo.value.trim();
   if (imo) params.set('categories', 'IMO ' + imo);
   uploadLink.href = 'https://commons.wikimedia.org/wiki/Special:UploadWizard?' + params.toString().replace(/\+/g, '%20');
@@ -72,8 +76,22 @@ function updateUploadLink() {
 
 function updateGeneratedDescription() {
   photoDescription.value = composePhotoDescription();
+  const name = photoInputs.name.value.trim();
+  photoTitle.value = name ? name + ' at Newcastle Harbour' : '';
+  select('#copy-photo-title').disabled = !name;
+  select('#photo-title-status').textContent = '';
   updateUploadLink();
 }
+
+select('#copy-photo-title').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(photoTitle.value);
+    select('#photo-title-status').textContent = 'Title copied. Paste it into the Commons file title.';
+  } catch {
+    photoTitle.select();
+    select('#photo-title-status').textContent = 'Select and copy this title, then paste it into the Commons file title.';
+  }
+};
 
 async function preparePhotoDraft(ship) {
   photoDraft.hidden = true;

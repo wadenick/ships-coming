@@ -178,7 +178,7 @@ Use the following English description format:
 
 Generate the description from confirmed values, joining only populated clauses. For example, a photo of Sarah taken in Newcastle Harbour in 2026 with no reviewed build year reads `Sarah IMO 9841172, in Newcastle Harbour, 2026`. Allow free-text edits before handoff.
 
-Build a Commons Upload Wizard URL using `URLSearchParams` with `descriptionlang=en`, the edited text in `description`, and `categories=IMO <number>` when an IMO is present. The photographer selects the original file on Commons, confirms authorship and licence, and publishes. A local file preview cannot transfer the file through this link. Use the existing Commons file-link review flow after publication. [Commons field-prefilling documentation](https://commons.wikimedia.org/wiki/Commons:Upload_Wizard/Fields_prefilling)
+Build a Commons Upload Wizard URL using `URLSearchParams` with the edited text in both `caption` and `description`, both in English, and `categories=IMO <number>` when an IMO is present. Show a short suggested file title based on the ship name with a copy action. UploadWizard does not document a URL parameter for pre-filling the uploaded file's title, so the photographer pastes the suggestion after selecting the original file on Commons. The photographer confirms authorship and licence, then publishes. A local file preview cannot transfer the file through this link. Use the existing Commons file-link review flow after publication. [Commons field-prefilling documentation](https://commons.wikimedia.org/wiki/Commons:Upload_Wizard/Fields_prefilling)
 
 The local prototype now includes the editable draft and
 Commons handoff. It prefills the scheduled name, a uniquely verified IMO when
